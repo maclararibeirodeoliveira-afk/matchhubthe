@@ -1,0 +1,303 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MATCH HUB THE Teresina</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: letreiro à esquerda, colagem de camisas com fumaça verde à direita (empilha no celular), faixa de entrega, perguntas sempre abertas, rodapé com a hashtag. */
+:root {
+  --ink: #050706;
+  --panel: #0c110e;
+  --line: #1c2620;
+  --neon: #6dff4a;
+  --neon-dim: #3fae2a;
+  --text: #eef3ee;
+  --muted: #9aa89e;
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  padding-block: 0 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: clip;
+}
+.wrap { max-width: 1140px; margin-inline: auto; position: relative; }
+a { color: inherit; }
+a:focus-visible, .btn:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; position: relative; z-index: 3; flex-wrap: wrap; }
+.brand { font-family: var(--font-display); font-weight: 900; font-size: 28px; letter-spacing: .06em; text-transform: uppercase; line-height: 1; margin: 0; }
+.brand span { color: var(--neon); }
+.top p { margin: 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* hero */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; align-items: center; padding-block: 24px 56px; }
+.copy { position: relative; z-index: 3; min-width: 0; }
+.kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); margin: 0 0 16px; }
+.hero h1 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; font-size: clamp(40px, 5.6vw, 76px); line-height: .92; letter-spacing: .005em; margin: 0; text-wrap: balance; }
+.hero h1 em { font-style: normal; color: var(--neon); }
+.lead { margin: 22px 0 0; color: var(--muted); max-width: 34ch; }
+.actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; background: var(--neon); color: #031004; text-decoration: none; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 22px; padding: 16px 26px; border-radius: 4px; transition: transform .15s ease, background .15s ease; }
+.btn:hover { background: #8dff72; transform: translateY(-2px); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--neon-dim); color: var(--neon); border-radius: 999px; padding: 9px 16px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.chip svg { width: 15px; height: 15px; flex: none; }
+
+/* colagem */
+.stage { position: relative; min-width: 0; aspect-ratio: auto; max-width: 100%; }
+.smoke { position: absolute; inset: -14% -18%; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
+.smoke i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(109,255,74,.62) 0%, rgba(109,255,74,.22) 38%, rgba(109,255,74,0) 68%); filter: blur(26px); will-change: transform; }
+.smoke i:nth-child(1) { width: 62%; height: 62%; left: 20%; top: 18%; animation: drift1 16s ease-in-out infinite alternate; }
+.smoke i:nth-child(2) { width: 46%; height: 46%; left: 2%; top: 4%; opacity: .85; animation: drift2 19s ease-in-out infinite alternate; }
+.smoke i:nth-child(3) { width: 50%; height: 50%; left: 52%; top: 40%; opacity: .8; animation: drift3 22s ease-in-out infinite alternate; }
+.smoke i:nth-child(4) { width: 38%; height: 38%; left: 40%; top: -2%; opacity: .7; animation: drift2 25s ease-in-out infinite alternate-reverse; }
+.smoke i:nth-child(5) { width: 42%; height: 42%; left: 8%; top: 56%; opacity: .7; animation: drift1 21s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { from { transform: translate(-6%, 4%) scale(1); } to { transform: translate(8%, -6%) scale(1.14); } }
+@keyframes drift2 { from { transform: translate(4%, -4%) scale(1.05); } to { transform: translate(-8%, 8%) scale(.92); } }
+@keyframes drift3 { from { transform: translate(-4%, 6%) scale(.95); } to { transform: translate(6%, -8%) scale(1.12); } }
+.art { position: relative; z-index: 2; margin: 0; width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; border: 1px solid rgba(109,255,74,.45); box-shadow: 0 22px 44px rgba(0,0,0,.7), 0 0 44px rgba(109,255,74,.28); background: var(--panel); }
+.art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* entrega */
+.band { border-block: 1px solid var(--line); background: var(--panel); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-block: 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.band .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
+.band h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: clamp(28px, 5vw, 44px); line-height: 1; margin: 0; letter-spacing: .01em; }
+.band h2 em { font-style: normal; color: var(--neon); }
+.band p { margin: 0; color: var(--muted); }
+
+/* perguntas */
+.faq { padding-top: 64px; }
+.faq h2 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; font-size: clamp(34px, 6vw, 56px); line-height: .95; margin: 0 0 8px; }
+.faq .sub { margin: 0 0 32px; color: var(--muted); }
+.qa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 0; }
+.qa div { border-top: 1px solid var(--line); padding-block: 22px 26px; min-width: 0; }
+.qa dt { font-family: var(--font-display); font-weight: 800; font-size: 25px; line-height: 1.1; text-transform: uppercase; letter-spacing: .01em; color: var(--text); margin: 0 0 10px; }
+.qa dd { margin: 0; color: var(--muted); }
+.qa dd a { color: var(--neon); text-decoration: none; border-bottom: 1px solid var(--neon-dim); }
+.qa dd a:hover { border-color: var(--neon); }
+.contacts { display: grid; gap: 6px; }
+.contacts span { font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 8px; }
+.contacts b { font-weight: 500; font-family: var(--font-mono); font-size: 16px; color: var(--text); }
+
+/* rodapé */
+.foot { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.tag { font-family: var(--font-display); font-weight: 900; color: var(--neon); font-size: clamp(24px, 6vw, 64px); line-height: 1; letter-spacing: .01em; margin: 0; overflow-wrap: anywhere; text-shadow: 0 0 24px rgba(109,255,74,.35); }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 8px 40px; }
+  .stage { max-width: 520px; width: 100%; margin-inline: auto; }
+  .qa { grid-template-columns: minmax(0, 1fr); }
+  .qa div { padding-block: 20px 22px; }
+  .lead { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smoke i { animation: none; }
+  .btn { transition: none; }
+  .btn:hover { transform: none; }
+}
+.qualidade { margin-top: 64px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 18px; }
+.qualidade h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 6vw, 48px); line-height: .95; margin: 0; text-wrap: balance; }
+.qualidade h2 em { font-style: normal; color: var(--neon); }
+.qual-intro { margin: 0; color: var(--muted); }
+.qual-pontos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.qual-pontos li { position: relative; padding-left: 22px; }
+.qual-pontos li::before { content: ""; position: absolute; left: 0; top: .55em; width: 10px; height: 10px; background: var(--neon); border-radius: 2px; }
+.qual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.qual-grid figure { margin: 0; min-width: 0; display: grid; gap: 8px; }
+.qual-grid img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
+.qual-grid figcaption { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.qual-cta { justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 20px; background: transparent; color: var(--neon); border: 2px solid var(--neon); border-radius: 4px; text-decoration: none; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 20px; }
+.qual-cta:hover { background: var(--neon); color: #031004; }
+.qual-cta:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
+@media (max-width: 600px) { .qualidade { padding: 22px 16px; } .qual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qual-grid figure:first-child { grid-column: 1 / -1; } .qual-cta { justify-self: stretch; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="brand">Match Hub <span>The</span></p>
+    <p>Teresina · Piauí</p>
+  </header>
+</div>
+
+<section class="wrap hero" aria-labelledby="titulo">
+  <div class="copy">
+    <p class="kicker">Camisas esportivas</p>
+    <h1 id="titulo">Camisas <em>exclusivas</em> esportivas dos maiores da Europa</h1>
+    <p class="lead">Escolha a sua no catálogo e peça direto pelo WhatsApp.</p>
+    <div class="actions">
+      <a class="btn" href="catalogo/" target="_blank" rel="noopener">
+        Ver catálogo
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      </a>
+      <span class="chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        Entrega para toda Teresina
+      </span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <figure class="art"><img src="hero-novo.jpg" alt="Montagem com três jogadores em camisas de times europeus: Arsenal, Real Madrid (de costas, ao centro) e Barcelona, sobre um campo verde em movimento"></figure>
+  </div>
+</section>
+
+<div class="band">
+  <div class="wrap">
+    <h2>Entrega para <em>toda Teresina</em></h2>
+    <p>O frete é calculado de acordo com o bairro.</p>
+  </div>
+</div>
+
+<section class="wrap siga" id="siga" aria-labelledby="t-siga">
+  <h2 id="t-siga">Fique <em>por dentro</em></h2>
+  <div class="siga-grid">
+    <div class="siga-card">
+      <span class="n">01 · Instagram</span>
+      <h3>Siga a página @matchhubthe</h3>
+      <p>Lançamentos, novas camisas e novidades da loja em primeira mão.</p>
+      <a class="qual-cta" href="https://www.instagram.com/matchhubthe/" target="_blank" rel="noopener">Seguir @matchhubthe</a>
+    </div>
+    <div class="siga-card">
+      <span class="n">02 · WhatsApp</span>
+      <h3>Salve o nosso número</h3>
+      <p>Assim você não perde nenhuma resposta nem aviso nosso.</p>
+      <span class="num">(89) 98107-3467</span>
+      <a class="qual-cta" href="https://wa.me/5589981073467?text=Ol%C3%A1%21%20Salvei%20o%20n%C3%BAmero%20de%20voc%C3%AAs" target="_blank" rel="noopener">Abrir conversa e salvar</a>
+    </div>
+    <div class="siga-card vip">
+      <span class="n">03 · Grupo VIP</span>
+      <h3>Entre no grupo VIP</h3>
+      <p>Promoções especiais e ofertas só para quem está no grupo.</p>
+      <a class="qual-cta" href="https://wa.me/5589981073467?text=Ol%C3%A1%21%20Quero%20entrar%20no%20grupo%20VIP%20para%20receber%20promo%C3%A7%C3%B5es%20especiais" target="_blank" rel="noopener">Quero entrar no grupo VIP</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap qualidade" id="qualidade" aria-labelledby="t-qual">
+  <h2 id="t-qual">Qualidade <em>que dá pra ver</em></h2>
+  <p class="qual-intro">Olha de perto: o acabamento das camisas aparece nos detalhes.</p>
+  <ul class="qual-pontos">
+    <li>Tecido leve, com textura que dá conforto no uso.</li>
+    <li>Golas, punhos e mangas com acabamento firme e costura bem arrematada.</li>
+    <li>Estampas e detalhes nítidos, do jeito que aparecem nas fotos.</li>
+  </ul>
+  <div class="qual-grid">
+    <figure><img src="qual-1.jpg" alt="Detalhe de camisa: etiqueta interna e acabamento do tecido" loading="lazy"><figcaption>Etiqueta interna e acabamento do tecido</figcaption></figure>
+    <figure><img src="qual-2.jpg" alt="Detalhe de camisa: manga com tecido texturizado e filete de cor" loading="lazy"><figcaption>Manga: tecido texturizado e filete de cor</figcaption></figure>
+    <figure><img src="qual-3.jpg" alt="Detalhe de camisa: gola em tricô com acabamento firme" loading="lazy"><figcaption>Gola em tricô com acabamento firme</figcaption></figure>
+    <figure><img src="qual-4.jpg" alt="Detalhe de camisa: manga com costura firme e punho tricotado" loading="lazy"><figcaption>Manga com costura firme e punho tricotado</figcaption></figure>
+    <figure><img src="qual-5.jpg" alt="Detalhe de camisa: gola e ombro bem arrematados" loading="lazy"><figcaption>Gola e ombro bem arrematados</figcaption></figure>
+  </div>
+  <a class="qual-cta" href="https://wa.me/5589981073467?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20quero%20ver%20mais%20fotos%20dos%20detalhes%20de%20uma%20camisa" target="_blank" rel="noopener">Pedir mais fotos no WhatsApp</a>
+</section>
+
+<style>
+.siga { margin-top: 64px; display: grid; gap: 20px; }
+.siga h2 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; font-size: clamp(34px, 6vw, 56px); line-height: .95; margin: 0; text-wrap: balance; }
+.siga h2 em { font-style: normal; color: var(--neon); }
+.siga-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.siga-card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 22px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.siga-card .n { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+.siga-card h3 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 28px; line-height: 1; margin: 0; }
+.siga-card p { margin: 0; color: var(--muted); }
+.siga-card .qual-cta { justify-self: stretch; margin-top: 4px; text-align: center; }
+.siga-card .num { font-family: var(--font-mono); font-size: 17px; color: var(--text); }
+.siga-card.vip { border-color: var(--neon-dim); box-shadow: 0 0 32px rgba(109,255,74,.14); }
+.siga-card.vip .qual-cta { background: var(--neon); color: #031004; }
+.siga-card.vip .qual-cta:hover { background: #8dff72; }
+@media (max-width: 860px) { .siga-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+.ml-par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.ml-par figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.ml-par img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); background: #f4f5f2; }
+.ml-par figcaption { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ml-seta { font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--neon); }
+.ml-tit { margin: 6px 0 0; font-family: var(--font-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--neon); }
+.ml-nota { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 600px) { .ml-seta { font-size: 30px; } }
+</style>
+<section class="wrap qualidade" id="botoes" aria-labelledby="t-botoes">
+  <h2 id="t-botoes">Manga longa e <em>versão feminina</em></h2>
+  <p class="qual-intro">No catálogo, cada camisa tem dois botões. Ligue um deles e a foto muda para a versão escolhida. O pedido vai pronto para o WhatsApp.</p>
+  <ul class="qual-pontos">
+    <li>Escolha o tamanho: P, M, G ou GG.</li>
+    <li>Ligue "Manga longa" ou "Versão feminina". Pode ligar os dois.</li>
+    <li>Toque em "Pedir pelo WhatsApp": a mensagem já leva a sua escolha.</li>
+  </ul>
+  <p class="ml-tit">Botão: versão feminina</p>
+  <div class="ml-par">
+    <figure><img src="nv5/chelsea-masc.jpg" alt="Camisa masculina do Chelsea"><figcaption>Masculina</figcaption></figure>
+    <span class="ml-seta" aria-hidden="true">→</span>
+    <figure><img src="nv5/chelsea-fem.jpg" alt="Camisa feminina do Chelsea"><figcaption>Feminina</figcaption></figure>
+  </div>
+  <p class="ml-tit">Botão: manga longa</p>
+  <div class="ml-par">
+    <figure><img src="nv5/ars-curta.jpg" alt="Camisa do Arsenal de manga curta"><figcaption>Manga curta</figcaption></figure>
+    <span class="ml-seta" aria-hidden="true">→</span>
+    <figure><img src="nv5/ars-vermelha-ml.jpg" alt="Camisa do Arsenal de manga longa"><figcaption>Manga longa</figcaption></figure>
+  </div>
+  <p class="ml-nota">Nem toda camisa tem foto das duas versões, mas o pedido sempre leva a opção que você ligou.</p>
+</section>
+
+<section class="wrap faq" aria-labelledby="faq-titulo">
+  <h2 id="faq-titulo">Perguntas frequentes</h2>
+  <p class="sub">Tudo o que você precisa saber antes de pedir.</p>
+  <dl class="qa">
+    <div>
+      <dt>Como falo com vocês?</dt>
+      <dd class="contacts">
+        <span>WhatsApp <b><a href="https://wa.me/5589981073467" target="_blank" rel="noopener">(89) 98107-3467</a></b></span>
+        <span>Instagram <b><a href="https://www.instagram.com/matchhubthe/" target="_blank" rel="noopener">@matchhubthe</a></b></span>
+      </dd>
+    </div>
+    <div>
+      <dt>Qual o valor do frete e o prazo de entrega?</dt>
+      <dd>O frete é calculado de acordo com o bairro. Para mais detalhes, entre em contato pelo WhatsApp.</dd>
+    </div>
+    <div>
+      <dt>Como acompanho meu pedido?</dt>
+      <dd>Depende do caso: se o produto estiver em estoque, o envio pode ser imediato. Nos demais casos, enviamos o código de rastreio pelo WhatsApp.</dd>
+    </div>
+    <div>
+      <dt>Vocês entregam em toda Teresina?</dt>
+      <dd>Sim, dependendo do bairro.</dd>
+    </div>
+    <div>
+      <dt>Posso devolver e receber o dinheiro de volta?</dt>
+      <dd>Sim. Pela lei, você tem 7 dias após o recebimento para desistir da compra. O reembolso é feito em até 7 dias, na forma de pagamento original ou em crédito na loja.</dd>
+    </div>
+    <div>
+      <dt>Quais formas de pagamento vocês aceitam?</dt>
+      <dd>Aceitamos Pix e cartão de crédito.</dd>
+    </div>
+    <div>
+      <dt>Vocês personalizam a camisa?</dt>
+      <dd>Sim. É possível personalizar com número e nome, com valores adicionais.</dd>
+    </div>
+  </dl>
+
+  <footer class="foot">
+    <p class="tag">#aquiagentevesteacamisa</p>
+    <a class="btn" href="catalogo/" target="_blank" rel="noopener">
+      Ver catálogo
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </a>
+  </footer>
+</section>
+
+</body></html>

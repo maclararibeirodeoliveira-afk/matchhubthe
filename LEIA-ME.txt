@@ -1,0 +1,12 @@
+MATCH HUB THE - arquivos do site
+
+index.html            = página principal (apresentação da loja)
+catalogo/index.html   = catálogo de camisas
+As pastas nv, nv2 ... nv8 e os arquivos .jpg são as fotos. Mantenha tudo junto,
+na mesma estrutura de pastas, senão as fotos não aparecem.
+
+No GitHub: envie o conteúdo desta pasta para um repositório e ative o GitHub Pages
+(Settings > Pages > Branch: main / root). O botão do catálogo na página principal
+já aponta para catalogo/.
+
+Observação: as camisas favoritas ficam salvas no navegador de cada cliente.
