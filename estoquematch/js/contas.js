@@ -61,6 +61,14 @@ function comFrete(itens, frete) {
   });
 }
 
+function exigirVenda(r) {
+  exigirCombo(r.combo);
+  exigir(ehDinheiro(r.preco), "Confira o preço.");
+  exigir(ehDinheiro(r.embalagem), "Confira o valor da embalagem.");
+  exigir(ehDinheiro(r.entregaPaga) && ehDinheiro(r.entregaCobrada), "Confira os valores da entrega.");
+  exigir(ehDinheiro(r.taxaCartao), "Confira a taxa do cartão.");
+}
+
 const custoDaSaida = ({ qtd, valor }, saem) => (saem === qtd ? valor : Math.round((valor * saem) / qtd));
 
 // Cada tipo confere os dados e devolve o registro com os custos do momento já gravados.
@@ -88,7 +96,36 @@ const PREPARAR = {
     exigir(ehDinheiro(r.custoUnit), "Informe quanto custou cada camisa.");
     return { ...r, valor: r.custoUnit * r.delta };
   },
+  venda(estado, r) {
+    exigirVenda(r);
+    const atual = emEstoque(estado, r.combo);
+    exigir(atual.qtd > 0, "Essa camisa não está no estoque.");
+    return { ...r, custo: custoDaSaida(atual, 1) };
+  },
+  encomenda(estado, r) {
+    exigirVenda(r);
+    exigir(ehDinheiro(r.custo), "Informe quanto a encomenda custa.");
+    exigirPagamentos(r.pagamentos, r.custo);
+    return r;
+  },
+  devolucao(estado, r) {
+    const venda = estado.registros.find((v) => v.id === r.vendaId);
+    exigir(venda && ehVenda(venda), "Venda não encontrada.");
+    exigir(!devolucaoDe(estado, r.vendaId), "Essa venda já foi devolvida.");
+    exigir(typeof r.voltou === "boolean" && typeof r.devolveuEntrega === "boolean", "Diga se a camisa voltou.");
+    // Copia da venda o que a devolução precisa, para cada registro se explicar sozinho.
+    const { combo, preco, custo, entregaCobrada } = venda;
+    return { ...r, combo, preco, custo, entregaCobrada };
+  },
+  gasto(estado, r) {
+    exigir(typeof r.descricao === "string" && r.descricao.trim(), "Escreva com o que foi o gasto.");
+    exigir(ehDinheiro(r.valor) && r.valor > 0, "Informe o valor do gasto.");
+    return { ...r, descricao: r.descricao.trim() };
+  },
 };
+
+export const ehVenda = (r) => r.tipo === "venda" || r.tipo === "encomenda";
+export const devolucaoDe = (estado, vendaId) => estado.registros.find((r) => r.tipo === "devolucao" && r.vendaId === vendaId);
 
 export function registrar(estado, registro) {
   exigir(Object.hasOwn(PREPARAR, registro.tipo), "Tipo de registro desconhecido.");
@@ -106,6 +143,10 @@ function movimentos(r) {
       return r.itens.map((i) => ({ chave: chave(i.combo), qtd: i.qtd, valor: i.valor }));
     case "correcao":
       return [{ chave: chave(r.combo), qtd: r.delta, valor: Math.sign(r.delta) * r.valor }];
+    case "venda":
+      return [{ chave: chave(r.combo), qtd: -1, valor: -r.custo }];
+    case "devolucao":
+      return r.voltou ? [{ chave: chave(r.combo), qtd: 1, valor: r.custo }] : [];
     default:
       return [];
   }
@@ -126,4 +167,63 @@ export const emEstoque = (estado, combo) => estoque(estado).get(chave(combo)) ??
 
 export function acabando(estado) {
   return [...estoque(estado)].filter(([, e]) => e.qtd <= estado.ajustes.limiteAcabando).map(([k]) => k);
+}
+
+export const lucroDe = (r) => r.preco + r.entregaCobrada - r.custo - r.embalagem - r.entregaPaga - r.taxaCartao;
+
+/** Quanto falta pagar ao fornecedor por uma compra ou encomenda. */
+function falta(r) {
+  if (r.tipo !== "compra" && r.tipo !== "encomenda") return 0;
+  const total = r.tipo === "compra" ? soma(r.itens, (i) => i.valor) : r.custo;
+  return total - soma(r.pagamentos, (p) => p.valor);
+}
+
+export const aPagar = (estado) => estado.registros.map((r) => ({ id: r.id, falta: falta(r) })).filter((d) => d.falta > 0);
+
+export function pagar(estado, id, valor, data) {
+  const registro = estado.registros.find((r) => r.id === id);
+  exigir(registro && falta(registro) > 0, "Não há nada a pagar aqui.");
+  exigir(Number.isSafeInteger(valor) && valor > 0, "Informe quanto você pagou.");
+  exigir(valor <= falta(registro), "Esse valor é maior que o que falta pagar.");
+  exigir(ehData(data), "Informe a data.");
+  const pago = { ...registro, pagamentos: [...registro.pagamentos, { data, valor }] };
+  return { ...estado, registros: estado.registros.map((r) => (r === registro ? pago : r)) };
+}
+
+export function desfazer(estado, id) {
+  const posicao = estado.registros.findIndex((r) => r.id === id);
+  exigir(posicao >= 0, "Registro não encontrado.");
+  exigir(!devolucaoDe(estado, id), "Essa venda tem uma devolução. Desfaça a devolução primeiro.");
+  const entrou = new Set(movimentos(estado.registros[posicao]).filter((m) => m.qtd > 0).map((m) => m.chave));
+  const saiuDepois = estado.registros.slice(posicao + 1).flatMap(movimentos).some((m) => m.qtd < 0 && entrou.has(m.chave));
+  exigir(!saiuDepois, "Camisas dessa entrada já saíram do estoque. Desfaça primeiro as saídas mais novas.");
+  return { ...estado, registros: estado.registros.filter((r) => r.id !== id) };
+}
+
+/** Conta do mês ("AAAA-MM"). Em "saiu" vai o dinheiro que saiu de verdade, pela data de cada pagamento. */
+export function resumoMes(estado, mes) {
+  const m = { vendas: 0, custo: 0, embalagem: 0, entregas: 0, taxas: 0, outros: 0, perdas: 0, lucro: 0, saiu: 0 };
+  const noMes = (x) => x.data.startsWith(mes);
+  for (const r of estado.registros) {
+    m.saiu += soma((r.pagamentos ?? []).filter(noMes), (p) => p.valor);
+    if (!noMes(r)) continue;
+    if (ehVenda(r)) {
+      m.vendas += r.preco + r.entregaCobrada;
+      m.custo += r.custo;
+      m.embalagem += r.embalagem;
+      m.entregas += r.entregaPaga;
+      m.taxas += r.taxaCartao;
+    } else if (r.tipo === "devolucao") {
+      m.vendas -= r.preco + (r.devolveuEntrega ? r.entregaCobrada : 0);
+      m.custo -= r.custo;
+      if (!r.voltou) m.perdas += r.custo;
+    } else if (r.tipo === "gasto") {
+      m.outros += r.valor;
+    } else if (r.tipo === "correcao" && r.delta < 0) {
+      m.perdas += r.valor;
+    }
+  }
+  m.lucro = m.vendas - m.custo - m.embalagem - m.entregas - m.taxas - m.outros - m.perdas;
+  m.saiu += m.entregas + m.taxas + m.outros;
+  return m;
 }
