@@ -1,6 +1,7 @@
 // Estado do painel, abas e gravação. As telas leem daqui e só mudam os dados por app.aplicar.
 import { CAMISAS } from "./camisas.js";
 import { ErroConta, estoque, lerChave } from "./contas.js";
+import { hoje } from "./formato.js";
 import { ErroConflito, carregar, pedirPermanencia, salvar } from "./guardar.js";
 import { aviso, el } from "./ui.js";
 import { abrirAjustes, lembrete } from "./telas/ajustes.js";
@@ -65,7 +66,9 @@ function usar(estado) {
   desenhar();
 }
 
+let diaDesenhado;
 function desenhar() {
+  diaDesenhado = hoje();
   const main = document.querySelector("main");
   main.replaceChildren(ABAS[aba][1].montar(app));
   main.dataset.pronto = "";
@@ -74,8 +77,18 @@ function desenhar() {
     el("button", { type: "button", "aria-current": nome === aba ? "page" : null, onClick: () => app.irPara(nome) }, rotulo)));
 }
 
+/** Ao voltar para o painel: busca o que outra aba salvou e vira o dia, sem mexer em janela aberta. */
+async function aoVoltar() {
+  if (document.visibilityState !== "visible" || ocupado) return;
+  const guardado = await carregar();
+  if (ocupado || document.querySelector("dialog[open]")) return;
+  if (guardado.revisao > app.estado.revisao) usar(guardado);
+  else if (diaDesenhado !== hoje()) desenhar();
+}
+
 try {
   usar(await carregar());
+  document.addEventListener("visibilitychange", () => aoVoltar().catch(console.warn));
   document.querySelector("#abrir-ajustes").addEventListener("click", () => abrirAjustes(app));
 } catch (e) {
   console.warn(e);

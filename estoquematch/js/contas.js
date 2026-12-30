@@ -190,6 +190,14 @@ export function pagar(estado, id, valor, data) {
   return { ...estado, registros: estado.registros.map((r) => (r === registro ? pago : r)) };
 }
 
+/** Apaga um pagamento registrado errado. Só muda a dívida, por isso nunca é bloqueado. */
+export function desfazerPagamento(estado, id, indice) {
+  const registro = estado.registros.find((r) => r.id === id);
+  exigir(registro?.pagamentos?.[indice], "Pagamento não encontrado.");
+  const corrigido = { ...registro, pagamentos: registro.pagamentos.filter((_, i) => i !== indice) };
+  return { ...estado, registros: estado.registros.map((r) => (r === registro ? corrigido : r)) };
+}
+
 export function desfazer(estado, id) {
   const posicao = estado.registros.findIndex((r) => r.id === id);
   exigir(posicao >= 0, "Registro não encontrado.");

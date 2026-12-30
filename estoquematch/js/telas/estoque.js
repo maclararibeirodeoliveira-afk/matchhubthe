@@ -37,6 +37,9 @@ export function montar(app) {
 
   return el("div", { class: "tela" },
     !app.estado.registros.length && doIphone() && !comoApp() && orientarIphone(),
+    !app.estado.registros.length && el("section", { class: "destaque" }, el("h2", {}, "Comece por aqui"),
+      el("p", {}, "Procure uma camisa que você já tem, toque na foto e depois em ", el("strong", {}, "Já tenho no estoque"), "."),
+      el("p", { class: "nota" }, "Use Chegou só para as compras novas, porque elas contam como dinheiro que saiu.")),
     el("dl", { class: "resumo" },
       el("div", {}, el("dt", {}, "Em estoque"), el("dd", {}, String(total))),
       el("div", {}, el("dt", {}, "Acabando"), el("dd", {}, String(acabando(app.estado).length))),
@@ -60,7 +63,7 @@ function cartao(app, camisa) {
   return el("article", { class: "camisa" },
     el("button", { type: "button", class: "ver", "aria-label": `Ver ${camisa.nome}`, onClick: () => detalhe(app, camisa) }, foto(camisa)),
     el("div", { class: "dados" },
-      el("h2", {}, camisa.nome),
+      el("h2", {}, el("button", { type: "button", onClick: () => detalhe(app, camisa) }, camisa.nome)),
       el("p", { class: "preco" }, reais(camisa.preco)),
       el("ul", { class: "tamanhos", "aria-label": "Quantidade por tamanho" }, TAMANHOS.map((t) => el("li", { class: doTamanho(t) ? "" : "zero" }, el("span", {}, t), " ", el("b", {}, String(doTamanho(t)))))),
       el("div", { class: "botoes" }, botao("Vendi", () => abrirVendi(app, camisa), "cheio menor"), botao("Chegou", () => abrirChegou(app, camisa), "menor"))));

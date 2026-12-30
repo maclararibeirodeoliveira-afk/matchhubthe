@@ -192,9 +192,10 @@ export function abrirCorrigir(app, combo) {
     else efeito.textContent = `${qtd - n} a menos, no valor de ${reais(n === 0 ? valor : Math.round((valor * (qtd - n)) / qtd))}, vai contar como perda.`;
   };
   const form = formulario("Corrigir quantidade", [nova.no, custo.no, efeito, data.no], async () => {
-    const delta = nova.ler() - qtd;
-    const registro = { tipo: "correcao", combo, delta, data: data.ler(), ...(custo.no.hidden ? {} : { custoUnit: custo.ler() }) };
-    if (!(await app.aplicar((e) => registrar(e, registro)))) return;
+    const contadas = nova.ler();
+    const registro = { tipo: "correcao", combo, data: data.ler(), ...(custo.no.hidden ? {} : { custoUnit: custo.ler() }) };
+    // A diferença é calculada na hora de gravar: outra aba pode ter mudado o estoque com esta janela aberta.
+    if (!(await app.aplicar((e) => registrar(e, { ...registro, delta: contadas - emEstoque(e, combo).qtd })))) return;
     fechar();
     aviso("Quantidade corrigida.");
   });

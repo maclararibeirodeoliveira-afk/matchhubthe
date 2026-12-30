@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aPagar, desfazer, ErroConta, estadoVazio, estoque, lucroDe, pagar, registrar } from "../js/contas.js";
+import { aPagar, desfazer, desfazerPagamento, ErroConta, estadoVazio, estoque, lucroDe, pagar, registrar } from "../js/contas.js";
 import { FLA_G, FLA_M, comEstoque, compra, devolucao, encomenda, no, ultimo, venda } from "./ajuda.js";
 
 const com = (estado, ...registros) => registros.reduce(registrar, estado);
@@ -116,4 +116,17 @@ test("não desfaz entrada cuja combinação já teve saída depois", () => {
   e = com(e, devolucao("r2"), venda());
   assert.throws(() => desfazer(e, "r3"), ErroConta);
   assert.throws(() => desfazer(e, "r99"), ErroConta);
+});
+
+test("desfazer um pagamento traz a dívida de volta, mesmo com a camisa já vendida", () => {
+  let e = com(estadoVazio(), compra([{ combo: FLA_G, qtd: 5, custoUnit: 7000 }]), venda());
+  e = pagar(e, "r1", 10000, "2026-12-21");
+  e = pagar(e, "r1", 25000, "2026-12-22");
+  const antes = estoque(e);
+  e = desfazerPagamento(e, "r1", 1);
+  assert.deepEqual(aPagar(e), [{ id: "r1", falta: 25000 }]);
+  assert.deepEqual(e.registros[0].pagamentos, [{ data: "2026-12-21", valor: 10000 }]);
+  assert.deepEqual(estoque(e), antes);
+  assert.throws(() => desfazerPagamento(e, "r1", 1), ErroConta);
+  assert.throws(() => desfazerPagamento(e, "r2", 0), ErroConta);
 });

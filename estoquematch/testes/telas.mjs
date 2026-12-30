@@ -493,4 +493,78 @@ test("cópia: salvar, perder tudo e restaurar traz os dados de volta", async (t)
   assert.match(await topo(novo), /Em estoque 3.*A pagar R\$ 35,00/i);
 });
 
+test("mês: com o painel aberto na virada, mostra o mês novo", async (t) => {
+  const p = await painel(t, { registros: [inicial(3)], mais: { ajustes } });
+  await aba(p, "Vendas");
+  await p.getByRole("heading", { name: "dezembro de 2026" }).waitFor();
+  await p.context().clock.setFixedTime(new Date(2027, 0, 1, 9));
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.getByRole("heading", { name: "janeiro de 2027" }).waitFor();
+  await aba(p, "Estoque");
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  await p.getByRole("button", { name: "Confirmar venda" }).click();
+  await status(p, "Lucro de");
+  await aba(p, "Vendas");
+  assert.equal(await p.locator(".registro").count(), 1);
+});
+
+test("gastos: um pagamento errado pode ser desfeito", async (t) => {
+  const p = await painel(t, { registros: [encomenda] });
+  await aba(p, "Gastos");
+  await p.getByRole("button", { name: "Pagamentos" }).click();
+  const j = p.getByRole("dialog");
+  await j.getByRole("listitem").filter({ hasText: "R$ 40,00" }).getByRole("button", { name: "Desfazer" }).click();
+  await status(p, "Pagamento desfeito");
+  await p.getByText("Falta R$ 75,00").waitFor();
+  assert.equal(await p.getByRole("button", { name: "Pagamentos" }).count(), 0);
+});
+
+test("corrigir: usa a quantidade contada mesmo se outra aba vendeu no meio", async (t) => {
+  const p = await painel(t, { registros: [inicial(5)], mais: { ajustes } });
+  await p.getByRole("button", { name: "Ver FLAMENGO 26/27", exact: true }).click();
+  const j = p.getByRole("dialog");
+  await j.getByRole("button", { name: "Corrigir" }).click();
+  await campo(j, "Quantas você tem de verdade").fill("3");
+  const outra = await p.context().newPage();
+  await outra.goto(base);
+  await cartaoDe(outra, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  await outra.getByRole("button", { name: "Confirmar venda" }).click();
+  await status(outra, "Lucro de");
+  const corrigir = j.getByRole("button", { name: "Corrigir quantidade" });
+  await corrigir.click();
+  await p.getByRole("alert").filter({ hasText: "outra aba" }).waitFor();
+  await corrigir.click();
+  await status(p, "corrigida");
+  assert.match(await topo(p), /Em estoque 3/i);
+});
+
+test("aba parada mostra os dados novos ao voltar para ela", async (t) => {
+  const p = await painel(t, { registros: [inicial(5)], mais: { ajustes } });
+  const outra = await p.context().newPage();
+  await outra.goto(base);
+  await cartaoDe(outra, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  await outra.getByRole("button", { name: "Confirmar venda" }).click();
+  await status(outra, "Lucro de");
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.locator(".resumo", { hasText: "4" }).waitFor();
+});
+
+test("começo: explica o primeiro passo, e o nome da camisa abre os detalhes", async (t) => {
+  const p = await painel(t);
+  await p.getByRole("heading", { name: "Comece por aqui" }).waitFor();
+  await p.getByRole("button", { name: "FLAMENGO 26/27", exact: true }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Já tenho no estoque" }).waitFor();
+  const usado = await painel(t, { registros: [inicial(1)] });
+  assert.equal(await usado.getByRole("heading", { name: "Comece por aqui" }).count(), 0);
+});
+
+test("cópia: diz onde o arquivo ficou e deixa escolher qualquer arquivo ao restaurar", async (t) => {
+  const p = await painel(t, { registros: [inicial(1)] });
+  await p.getByRole("button", { name: "Ajustes" }).click();
+  const j = p.getByRole("dialog");
+  assert.equal(await campo(j, "Restaurar cópia").getAttribute("accept"), null);
+  await j.getByRole("button", { name: "Salvar cópia" }).click();
+  await status(p, "Downloads");
+});
+
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });

@@ -7,7 +7,7 @@ export function abrirAjustes(app) {
   const { embalagem, limiteAcabando } = app.estado.ajustes;
   const valor = campoReais("Embalagem de cada venda", { inicial: embalagem, dica: "Vale para as próximas vendas. As antigas não mudam." });
   const limite = campoQuantidade("Avisar quando restar", { inicial: limiteAcabando, dica: "A camisa aparece em Acabando com essa quantidade ou menos." });
-  const restaurar = el("input", { type: "file", id: "restaurar", accept: ".json,application/json", onChange: () => escolherCopia(app, restaurar, fechar) });
+  const restaurar = el("input", { type: "file", id: "restaurar", onChange: () => escolherCopia(app, restaurar, fechar) });
   const fechar = janela("Ajustes",
     formulario("Guardar ajustes", [valor.no, limite.no], async () => {
       const novos = { embalagem: valor.ler(), limiteAcabando: limite.ler() };
@@ -26,17 +26,19 @@ export async function salvarCopia(app) {
   const nome = `estoquematch-${hoje()}.json`;
   const arquivo = new File([gerarCopia(app.estado)], nome, { type: "application/json" });
   // No celular, abre as opções de compartilhar; no computador, ou se o aparelho não aceitar, baixa o arquivo.
+  let baixou = false;
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [arquivo] })) {
     try {
       await navigator.share({ files: [arquivo] });
     } catch (e) {
       if (e.name === "AbortError") return;
-      baixar(arquivo);
+      baixou = true;
     }
   } else {
-    baixar(arquivo);
+    baixou = true;
   }
-  if (await app.aplicar((e) => marcarCopia(e))) aviso("Cópia feita. Guarde o arquivo fora deste aparelho.");
+  if (baixou) baixar(arquivo);
+  if (await app.aplicar((e) => marcarCopia(e))) aviso(`Cópia feita${baixou ? ". O arquivo está em Downloads" : ""}. Guarde fora deste aparelho.`);
 }
 
 function baixar(arquivo) {
