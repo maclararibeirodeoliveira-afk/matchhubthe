@@ -3,9 +3,13 @@ import { CAMISAS } from "./camisas.js";
 import { ErroConta, estoque, lerChave } from "./contas.js";
 import { ErroConflito, carregar, pedirPermanencia, salvar } from "./guardar.js";
 import { aviso, el } from "./ui.js";
+import { abrirAjustes, lembrete } from "./telas/ajustes.js";
 import * as telaEstoque from "./telas/estoque.js";
+import * as telaGastos from "./telas/gastos.js";
+import * as telaLucro from "./telas/lucro.js";
+import * as telaVendas from "./telas/vendas.js";
 
-const ABAS = { estoque: ["Estoque", telaEstoque] };
+const ABAS = { estoque: ["Estoque", telaEstoque], vendas: ["Vendas", telaVendas], gastos: ["Gastos", telaGastos], lucro: ["Lucro", telaLucro] };
 let aba = "estoque";
 let ocupado = false;
 let porId = new Map();
@@ -41,6 +45,8 @@ export const app = {
     }
   },
 
+  redesenhar: () => desenhar(),
+
   irPara(nome) {
     aba = nome;
     desenhar();
@@ -63,12 +69,14 @@ function desenhar() {
   const main = document.querySelector("main");
   main.replaceChildren(ABAS[aba][1].montar(app));
   main.dataset.pronto = "";
+  document.querySelector("#lembretes").replaceChildren(...[lembrete(app)].filter(Boolean));
   document.querySelector(".abas").replaceChildren(...Object.entries(ABAS).map(([nome, [rotulo]]) =>
     el("button", { type: "button", "aria-current": nome === aba ? "page" : null, onClick: () => app.irPara(nome) }, rotulo)));
 }
 
 try {
   usar(await carregar());
+  document.querySelector("#abrir-ajustes").addEventListener("click", () => abrirAjustes(app));
 } catch (e) {
   console.warn(e);
   document.querySelector("main").append(el("p", { class: "vazio" }, "Não consegui abrir os dados guardados neste navegador. Feche a navegação anônima, se estiver nela, e recarregue a página."));

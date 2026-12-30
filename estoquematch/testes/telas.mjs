@@ -352,4 +352,145 @@ test("camisa nova com foto aparece depois de recarregar; o preço pode mudar", a
   assert.match(await nova.innerText(), /R\$ 99,00/);
 });
 
+const vendaDe = (data, mais = {}) => ({ tipo: "venda", data, combo: FLA, preco: 13900, embalagem: 300, entregaPaga: 0, entregaCobrada: 0, taxaCartao: 0, ...mais });
+const aba = (p, nome) => p.getByRole("navigation", { name: "Telas" }).getByRole("button", { name: nome }).click();
+const status = (p, texto) => p.getByRole("status").filter({ hasText: texto }).waitFor();
+const reais = (texto) => Math.round(Number(texto.replace(/[^\d,-]/g, "").replace(",", ".")) * 100);
+
+test("vendas: lista por mês, e desfazer pede confirmação e devolve ao estoque", async (t) => {
+  const p = await painel(t, { registros: [inicial(5), vendaDe("2026-11-20"), vendaDe("2026-12-20"), encomenda] });
+  await aba(p, "Vendas");
+  await p.getByRole("heading", { name: "dezembro de 2026" }).waitFor();
+  assert.equal(await p.locator(".registro").count(), 2);
+  assert.ok(await p.getByRole("button", { name: "Próximo mês" }).isDisabled());
+  await p.getByRole("button", { name: "Mês anterior" }).click();
+  await p.getByRole("heading", { name: "novembro de 2026" }).waitFor();
+  assert.equal(await p.locator(".registro").count(), 1);
+  await p.getByRole("button", { name: "Desfazer" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+  assert.equal((await registros(p)).length, 4);
+  await p.getByRole("button", { name: "Desfazer" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Desfazer" }).click();
+  await status(p, "desfeito");
+  await p.getByText("Nenhuma venda neste mês.").waitFor();
+  await aba(p, "Estoque");
+  assert.match(await topo(p), /Em estoque 4/i);
+  await semRolagemLateral(p);
+});
+
+test("vendas: devolução pergunta se a camisa voltou e se devolveu a entrega", async (t) => {
+  const p = await painel(t, { registros: [inicial(1), vendaDe("2026-12-20", { entregaCobrada: 1000 })] });
+  await aba(p, "Vendas");
+  await p.getByRole("button", { name: "Devolução" }).click();
+  const j = p.getByRole("dialog");
+  await j.getByRole("button", { name: "Registrar devolução" }).click();
+  await j.getByText("Diga se a camisa voltou.").waitFor();
+  await j.getByRole("group", { name: "A camisa voltou para você?" }).getByRole("button", { name: "Sim" }).click();
+  await j.getByRole("group", { name: "Você devolveu a entrega cobrada?" }).getByRole("button", { name: "Não" }).click();
+  await j.getByRole("button", { name: "Registrar devolução" }).click();
+  await status(p, "Devolução registrada");
+  const r = (await registros(p))[2];
+  assert.deepEqual([r.voltou, r.devolveuEntrega, r.data], [true, false, "2026-12-29"]);
+  assert.equal(await p.getByRole("button", { name: "Devolução" }).count(), 0);
+  await aba(p, "Estoque");
+  assert.match(await topo(p), /Em estoque 1/i);
+});
+
+test("camisa: o histórico desfaz uma entrada, e explica quando não dá", async (t) => {
+  const p = await painel(t, { registros: [inicial(1), vendaDe("2026-12-20"), inicial(2, { ...FLA, camisa: "barcelona-roxo" })] });
+  await p.getByRole("button", { name: "Todas", exact: true }).first().click();
+  const j = p.getByRole("dialog");
+  await p.getByRole("button", { name: "Ver BARCELONA ROXO" }).click();
+  await j.getByRole("button", { name: "Desfazer" }).click();
+  await j.getByRole("button", { name: "Desfazer" }).click();
+  await status(p, "desfeito");
+  await p.getByRole("button", { name: "Ver FLAMENGO 26/27", exact: true }).click();
+  await j.getByRole("listitem").filter({ hasText: "Estoque inicial" }).getByRole("button", { name: "Desfazer" }).click();
+  await j.getByRole("button", { name: "Desfazer" }).click();
+  assert.match(await p.getByRole("alert").filter({ hasText: "já saíram" }).innerText(), /já saíram do estoque/);
+  assert.equal((await registros(p)).length, 2);
+});
+
+test("gastos: paga em partes, e o que falta some ao quitar", async (t) => {
+  const p = await painel(t, { registros: [encomenda] });
+  await aba(p, "Gastos");
+  await p.getByText("Falta R$ 35,00").waitFor();
+  const pagar = p.getByRole("button", { name: "Paguei" }), j = p.getByRole("dialog");
+  await pagar.click();
+  assert.equal(await campo(j, "Quanto paguei agora").inputValue(), "35,00");
+  await campo(j, "Quanto paguei agora").fill("15");
+  await j.getByRole("button", { name: "Registrar pagamento" }).click();
+  await p.getByText("Falta R$ 20,00").waitFor();
+  await pagar.click();
+  await j.getByRole("button", { name: "Registrar pagamento" }).click();
+  await p.getByText("Você não deve nada ao fornecedor.").waitFor();
+  assert.match(await p.locator(".resumo").innerText(), /R\$ 75,00/);
+});
+
+test("gastos: outro gasto avisa sobre a embalagem e pode ser desfeito", async (t) => {
+  const p = await painel(t);
+  await aba(p, "Gastos");
+  await p.getByRole("button", { name: "+ Outro gasto" }).click();
+  const j = p.getByRole("dialog");
+  await j.getByText("Não lance aqui a compra de embalagem").waitFor();
+  await campo(j, "Com o que foi").fill("Anúncio <b>");
+  await campo(j, "Valor").fill("20");
+  await j.getByRole("button", { name: "Guardar gasto" }).click();
+  await p.locator(".registro", { hasText: "Anúncio <b>" }).getByRole("button", { name: "Desfazer" }).click();
+  await j.getByRole("button", { name: "Desfazer" }).click();
+  await status(p, "desfeito");
+  assert.equal(await p.locator(".registro").count(), 0);
+});
+
+test("lucro: as linhas somam o total e mostra o valor parado", async (t) => {
+  const p = await painel(t, { registros: [inicial(5), vendaDe("2026-12-20", { entregaPaga: 1000, entregaCobrada: 1500, taxaCartao: 500 }), encomenda,
+    { tipo: "gasto", data: "2026-12-15", descricao: "Anúncio", valor: 2000 }, { tipo: "correcao", data: "2026-12-16", combo: FLA, delta: -1 }] });
+  await aba(p, "Lucro");
+  const linhas = (await p.locator(".extrato .parcela b").allInnerTexts()).map(reais);
+  assert.equal(linhas.length, 7);
+  const total = reais(await p.locator(".extrato .total b").innerText());
+  assert.equal(linhas.reduce((a, b) => a + b, 0), total);
+  assert.equal(total, 2700);
+  assert.match(await p.locator("main").innerText(), /Parado em estoque[\s\S]*R\$ 225,00/i);
+  await semRolagemLateral(p);
+});
+
+test("ajustes: mudam a embalagem e o limite de acabando", async (t) => {
+  const p = await painel(t, { registros: [inicial(3)] });
+  assert.match(await topo(p), /Acabando 0/i);
+  await p.getByRole("button", { name: "Ajustes" }).click();
+  const j = p.getByRole("dialog");
+  await campo(j, "Embalagem de cada venda").fill("3,5");
+  await campo(j, "Avisar quando restar").fill("3");
+  await j.getByRole("button", { name: "Guardar ajustes" }).click();
+  await status(p, "Ajustes guardados");
+  assert.match(await topo(p), /Acabando 1/i);
+  assert.equal((await guardado(p)).ajustes.embalagem, 350);
+});
+
+test("cópia: salvar, perder tudo e restaurar traz os dados de volta", async (t) => {
+  const p = await painel(t, { registros: [inicial(3), encomenda], mais: { ajustes } });
+  await p.getByText("Faz mais de 7 dias").waitFor();
+  const [baixado] = await Promise.all([p.waitForEvent("download"), p.locator("#lembretes").getByRole("button", { name: "Salvar cópia" }).click()]);
+  assert.equal(baixado.suggestedFilename(), "estoquematch-2026-12-29.json");
+  await status(p, "Cópia");
+  assert.equal(await p.getByText("Faz mais de 7 dias").count(), 0);
+  const antes = await guardado(p), arquivo = await baixado.path();
+
+  const novo = await painel(t, { registros: [inicial(1, { ...FLA, camisa: "lyon" })] });
+  await novo.getByRole("button", { name: "Ajustes" }).click();
+  const j = novo.getByRole("dialog");
+  await campo(j, "Restaurar cópia").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await novo.getByRole("alert").filter({ hasText: "não é uma cópia" }).waitFor();
+  await campo(j, "Restaurar cópia").setInputFiles({ name: "c.json", mimeType: "application/json", buffer: await readFile(arquivo) });
+  await j.getByText("Cópia de 29/12/2026, com 2 registros").waitFor();
+  assert.equal((await registros(novo))[0].itens[0].combo.camisa, "lyon");
+  await j.getByRole("button", { name: "Substituir tudo" }).click();
+  await status(novo, "restaurada");
+  const depois = await guardado(novo);
+  assert.deepEqual(depois.registros, antes.registros);
+  assert.equal(depois.ajustes.embalagem, 300);
+  assert.match(await topo(novo), /Em estoque 3.*A pagar R\$ 35,00/i);
+});
+
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });

@@ -1,6 +1,7 @@
 import { acabando, aPagar, chave, lerChave, TAMANHOS } from "../contas.js";
 import { dataCurta, nomeCombo, reais, semAcento } from "../formato.js";
 import { botao, el, escolha, foto, janela } from "../ui.js";
+import { confirmarDesfazer } from "./comum.js";
 import { descrever, envolve } from "./descrever.js";
 import { abrirChegou, abrirCorrigir, abrirEncomenda, abrirInicial, abrirNovaCamisa, abrirPreco, abrirVendi } from "./registrar.js";
 
@@ -81,5 +82,5 @@ function detalhe(app, camisa) {
         botao("Corrigir", depois(abrirCorrigir, { camisa: c.camisa, tam: c.tam, manga: c.manga, versao: c.versao }), "menor"))))
       : el("p", { class: "nota" }, "Você ainda não registrou essa camisa."),
     historico.length > 0 && [el("h3", {}, "Histórico"), el("ul", { class: "linhas" }, historico.map((r) =>
-      el("li", {}, el("span", {}, descrever(app, r, camisa.id), el("small", {}, dataCurta(r.data))))))]);
+      el("li", {}, el("span", {}, descrever(app, r, camisa.id), el("small", {}, dataCurta(r.data))), botao("Desfazer", depois(confirmarDesfazer, r), "menor"))))]);
 }
