@@ -1,0 +1,79 @@
+import { acabando, aPagar, chave, lerChave, TAMANHOS } from "../contas.js";
+import { dataCurta, nomeCombo, reais, semAcento } from "../formato.js";
+import { el, escolha, foto, janela } from "../ui.js";
+import { descrever, envolve } from "./descrever.js";
+
+const CATEGORIAS = ["Todas", "Brasileiros", "Europeus", "Seleções", "NBA", "NFL", "F1", "Outros"];
+// O que está escolhido continua ao trocar de aba ou registrar algo. O filtro começa conforme haja estoque.
+const vista = { filtro: null, categoria: "Todas", busca: "" };
+
+const doIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const comoApp = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+
+const combosDe = (app, camisa) => [...app.estoque].filter(([k]) => lerChave(k).camisa === camisa.id).map(([k, e]) => ({ ...lerChave(k), ...e }));
+
+export function montar(app) {
+  const baixas = new Set(acabando(app.estado).map((k) => lerChave(k).camisa));
+  const total = [...app.estoque.values()].reduce((s, e) => s + e.qtd, 0);
+  const divida = aPagar(app.estado).reduce((s, d) => s + d.falta, 0);
+  const temEstoque = new Set([...app.estoque].filter(([, e]) => e.qtd > 0).map(([k]) => lerChave(k).camisa));
+  vista.filtro ??= total > 0 ? "Tenho" : "Todas";
+
+  const lista = el("div", { class: "camisas" });
+  const quantas = el("p", { class: "nota", role: "status" });
+  function listar() {
+    const termos = semAcento(vista.busca).split(/\s+/).filter(Boolean);
+    const visiveis = app.camisas.filter((c) =>
+      (vista.filtro === "Todas" || (vista.filtro === "Tenho" ? temEstoque : baixas).has(c.id))
+      && (vista.categoria === "Todas" || c.categoria === vista.categoria)
+      && termos.every((t) => semAcento(`${c.nome} ${c.categoria}`).includes(t)));
+    quantas.textContent = visiveis.length === 1 ? "1 camisa" : `${visiveis.length} camisas`;
+    lista.replaceChildren(...(visiveis.length ? visiveis.map((c) => cartao(app, c)) : [el("p", { class: "vazio" }, "Nenhuma camisa encontrada. Mude a busca ou o filtro.")]));
+  }
+  const filtrar = (campo) => (valor) => { vista[campo] = valor; listar(); };
+  listar();
+
+  return el("div", { class: "tela" },
+    !app.estado.registros.length && doIphone() && !comoApp() && orientarIphone(),
+    el("dl", { class: "resumo" },
+      el("div", {}, el("dt", {}, "Em estoque"), el("dd", {}, String(total))),
+      el("div", {}, el("dt", {}, "Acabando"), el("dd", {}, String(acabando(app.estado).length))),
+      el("div", {}, el("dt", {}, "A pagar"), el("dd", {}, reais(divida)))),
+    el("input", { type: "search", class: "busca", placeholder: "Buscar time...", "aria-label": "Buscar camisa", autocomplete: "off", value: vista.busca, onInput: (e) => filtrar("busca")(e.target.value) }),
+    escolha("Mostrar", ["Tenho", "Acabando", "Todas"].map((f) => [f, f]), vista.filtro, filtrar("filtro")),
+    escolha("Categoria", CATEGORIAS.map((c) => [c, c]), vista.categoria, filtrar("categoria")),
+    quantas,
+    lista);
+}
+
+function orientarIphone() {
+  return el("section", { class: "destaque" }, el("h2", {}, "Antes de começar no iPhone"),
+    el("p", {}, "Toque em Compartilhar e em ", el("strong", {}, "Adicionar à Tela de Início"), ". Depois use sempre o painel por esse ícone."),
+    el("p", { class: "nota" }, "O Safari pode apagar os dados de sites que ficam 7 dias sem uso. O ícone evita isso, mas guarda os dados separado do Safari, por isso crie antes do primeiro registro."));
+}
+
+function cartao(app, camisa) {
+  const combos = combosDe(app, camisa);
+  const doTamanho = (tam) => combos.filter((c) => c.tam === tam).reduce((s, c) => s + c.qtd, 0);
+  return el("article", { class: "camisa" },
+    el("button", { type: "button", class: "ver", "aria-label": `Ver ${camisa.nome}`, onClick: () => detalhe(app, camisa) }, foto(camisa)),
+    el("div", { class: "dados" },
+      el("h2", {}, camisa.nome),
+      el("p", { class: "preco" }, reais(camisa.preco)),
+      el("ul", { class: "tamanhos", "aria-label": "Quantidade por tamanho" }, TAMANHOS.map((t) => el("li", { class: doTamanho(t) ? "" : "zero" }, el("span", {}, t), " ", el("b", {}, String(doTamanho(t))))))));
+}
+
+function detalhe(app, camisa) {
+  const combos = combosDe(app, camisa).sort((a, b) => TAMANHOS.indexOf(a.tam) - TAMANHOS.indexOf(b.tam) || chave(a).localeCompare(chave(b)));
+  const historico = app.estado.registros.filter((r) => envolve(r, camisa.id)).reverse();
+  janela(camisa.nome,
+    el("div", { class: "fotos" }, camisa.fotos.map((f, i) => el("figure", {}, foto(camisa, i), el("figcaption", {}, f.rotulo)))),
+    el("h3", {}, "No estoque"),
+    combos.length
+      ? el("ul", { class: "linhas" }, combos.map((c) => el("li", {},
+        el("span", {}, nomeCombo(c), c.qtd > 0 && el("small", {}, `custo médio ${reais(Math.round(c.valor / c.qtd))}`)),
+        el("b", {}, String(c.qtd)))))
+      : el("p", { class: "nota" }, "Você ainda não registrou essa camisa."),
+    historico.length > 0 && [el("h3", {}, "Histórico"), el("ul", { class: "linhas" }, historico.map((r) =>
+      el("li", {}, el("span", {}, descrever(app, r, camisa.id), el("small", {}, dataCurta(r.data))))))]);
+}

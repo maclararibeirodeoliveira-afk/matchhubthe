@@ -23,3 +23,13 @@ const dois = (n) => String(n).padStart(2, "0");
 export function hoje(agora = new Date()) {
   return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
 }
+
+/** "2026-12-29" → "29/12/2026" */
+export const dataCurta = (data) => data.split("-").reverse().join("/");
+
+/** "2026-12" → "dezembro de 2026" */
+export const nomeMes = (mes) => new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T00:00Z`));
+
+export const nomeCombo = ({ tam, manga, versao }) => `${tam} · manga ${manga} · ${versao}`;
+
+export const semAcento = (texto) => texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
