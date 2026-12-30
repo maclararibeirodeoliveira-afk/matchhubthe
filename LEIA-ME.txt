@@ -10,3 +10,19 @@ No GitHub: envie o conteúdo desta pasta para um repositório e ative o GitHub P
 já aponta para catalogo/.
 
 Observação: as camisas favoritas ficam salvas no navegador de cada cliente.
+
+ESTOQUEMATCH (painel da loja: estoque, gastos e lucro)
+
+estoquematch/         = o painel. Endereço: o do site + estoquematch/
+O site dos clientes não tem link para ele. Quem abrir o link vê o painel vazio:
+os números da loja ficam só no navegador do aparelho em que você registra.
+
+- Use sempre o mesmo aparelho e o mesmo navegador (no iPhone, sempre pelo ícone
+  da Tela de Início).
+- Toda semana: Ajustes > Salvar cópia, e guarde o arquivo no Drive.
+  NÃO coloque esse arquivo no GitHub: ele tem os números da loja.
+- Limpar os dados do navegador apaga o estoque. Para recuperar, use
+  Ajustes > Restaurar cópia.
+- O painel usa fotos da pasta catalogo/. Não apague nem mude o nome delas.
+- Camisa nova: adicione pelo painel (+ Camisa nova). Quem mexe no código também
+  pode refazer a lista com estoquematch/ferramentas/gerar_camisas.py.
