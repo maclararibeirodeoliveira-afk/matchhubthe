@@ -137,3 +137,15 @@ a { color: var(--neon); }
 /* O aviso não impede de tocar no que está embaixo dele; só o botão de fechar responde. */
 .aviso { pointer-events: none; }
 .aviso button { pointer-events: auto; }
+.resumo.quatro { grid-template-columns: 1fr 1fr; }
+.resumo.quatro div:nth-child(3) { border-left: 0; }
+.resumo.quatro div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.resumo dd button { all: unset; cursor: pointer; }
+.resumo dd button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+/* A área de toque cobre o quadro inteiro, não só o número. */
+.resumo.quatro div { position: relative; }
+.resumo dd button::after { content: ""; position: absolute; inset: 0; }
+@media (min-width: 700px) {
+  .resumo.quatro { grid-template-columns: repeat(4, 1fr); }
+  .resumo.quatro div:nth-child(n + 3) { border-top: 0; border-left: 1px solid var(--line); }
+}

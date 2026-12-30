@@ -725,4 +725,19 @@ test("segurança: a página só pode falar com o próprio site e o GitHub", asyn
   assert.equal(await p.evaluate(() => fetch("https://exemplo.com/").then(() => "saiu", () => "bloqueado")), "bloqueado");
 });
 
+test("custo por camisa: mostra a média no topo e o custo de cada uma ao tocar", async (t) => {
+  const p = await painel(t, { registros: [inicial(3), inicial(1, { ...FLA, manga: "longa" }, 8500), inicial(1, { ...FLA, camisa: "barcelona-roxo" }, 7000), inicial(1, { ...FLA, camisa: "lyon" }, 9900), { tipo: "correcao", data: "2026-12-10", combo: { ...FLA, camisa: "lyon" }, delta: -1 }] });
+  assert.match(await topo(p), /Custo por camisa R\$ 76,00/i);
+  await semRolagemLateral(p);
+  await p.getByRole("button", { name: "Ver o custo de cada camisa" }).click();
+  const linhas = (await p.getByRole("dialog").getByRole("listitem").allInnerTexts()).map((x) => x.replace(/\s+/g, " "));
+  assert.deepEqual(linhas, ["BARCELONA ROXO 1 no estoque R$ 70,00", "FLAMENGO 26/27 4 no estoque · de R$ 75,00 a R$ 85,00 R$ 77,50"]);
+});
+
+test("custo por camisa: sem estoque, não há o que abrir", async (t) => {
+  const p = await painel(t);
+  assert.match(await topo(p), /Custo por camisa R\$ 0,00/i);
+  assert.equal(await p.getByRole("button", { name: "Ver o custo de cada camisa" }).count(), 0);
+});
+
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });

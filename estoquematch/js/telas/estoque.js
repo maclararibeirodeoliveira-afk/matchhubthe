@@ -39,15 +39,33 @@ export function montar(app) {
     !app.estado.registros.length && el("section", { class: "destaque" }, el("h2", {}, "Comece por aqui"),
       el("p", {}, "Procure uma camisa que você já tem, toque na foto e depois em ", el("strong", {}, "Já tenho no estoque"), "."),
       el("p", { class: "nota" }, "Use Chegou só para as compras novas, porque elas contam como dinheiro que saiu.")),
-    el("dl", { class: "resumo" },
+    el("dl", { class: "resumo quatro" },
       el("div", {}, el("dt", {}, "Em estoque"), el("dd", {}, String(total))),
       el("div", {}, el("dt", {}, "Acabando"), el("dd", {}, String(acabando(app.estado).length))),
-      el("div", {}, el("dt", {}, "A pagar"), el("dd", {}, reais(divida)))),
+      el("div", {}, el("dt", {}, "A pagar"), el("dd", {}, reais(divida))),
+      el("div", {}, el("dt", {}, "Custo por camisa"), el("dd", {}, total
+        ? el("button", { type: "button", "aria-label": "Ver o custo de cada camisa", onClick: () => custos(app) }, reais(custoMedio([...app.estoque.values()])), el("span", { "aria-hidden": "true" }, " ›"))
+        : reais(0)))),
     el("input", { type: "search", class: "busca", placeholder: "Buscar time...", "aria-label": "Buscar camisa", autocomplete: "off", value: vista.busca, onInput: (e) => filtrar("busca")(e.target.value) }),
     escolha("Mostrar", ["Tenho", "Acabando", "Todas"].map((f) => [f, f]), vista.filtro, filtrar("filtro")),
     escolha("Categoria", ["Todas", ...CATEGORIAS].map((c) => [c, c]), vista.categoria, filtrar("categoria")),
     el("div", { class: "contagem" }, quantas, botao("+ Camisa nova", () => abrirNovaCamisa(app), "menor")),
     lista);
+}
+
+const custoMedio = (partes) => Math.round(partes.reduce((s, p) => s + p.valor, 0) / partes.reduce((s, p) => s + p.qtd, 0));
+
+function custos(app) {
+  const linhas = app.camisas.map((camisa) => ({ camisa, combos: combosDe(app, camisa).filter((c) => c.qtd > 0) })).filter((l) => l.combos.length)
+    .sort((a, b) => a.camisa.nome.localeCompare(b.camisa.nome, "pt-BR"));
+  janela("Custo por camisa",
+    el("p", { class: "nota" }, "Média do que você pagou pelas camisas que estão no estoque, com o frete do fornecedor. Não inclui a embalagem."),
+    el("ul", { class: "linhas" }, linhas.map(({ camisa, combos }) => {
+      const cada = combos.map((c) => custoMedio([c])), menor = Math.min(...cada), maior = Math.max(...cada);
+      return el("li", {},
+        el("span", {}, camisa.nome, el("small", {}, `${combos.reduce((s, c) => s + c.qtd, 0)} no estoque${menor < maior ? ` · de ${reais(menor)} a ${reais(maior)}` : ""}`)),
+        el("b", {}, reais(custoMedio(combos))));
+    })));
 }
 
 function orientarIphone() {
