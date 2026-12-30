@@ -132,3 +132,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); }
 .dados .botoes > * { flex-basis: 84px; padding-inline: 6px; }
 .camisa h2 button { all: unset; cursor: pointer; }
 .camisa h2 button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.passos { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+a { color: var(--neon); }
+/* O aviso não impede de tocar no que está embaixo dele; só o botão de fechar responde. */
+.aviso { pointer-events: none; }
+.aviso button { pointer-events: auto; }

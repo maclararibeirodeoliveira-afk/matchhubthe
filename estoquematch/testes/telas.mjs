@@ -1,46 +1,11 @@
 // Testes das telas no Edge. Uso (com playwright-core instalado em outra pasta):
 //   PLAYWRIGHT=C:/caminho/node_modules/playwright-core/index.mjs node --test estoquematch/testes/telas.mjs
-import { after, before, describe, test as umTeste } from "node:test";
+import { describe, test as umTeste } from "node:test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const RAIZ = new URL("../../", import.meta.url);
-const TIPOS = { html: "text/html", js: "text/javascript", css: "text/css", jpg: "image/jpeg", png: "image/png", webmanifest: "application/manifest+json" };
-let servidor, navegador, base;
-
-before(async () => {
-  const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT));
-  servidor = createServer(async (req, res) => {
-    let caminho = decodeURIComponent(new URL(req.url, "http://x").pathname).slice(1);
-    if (caminho.endsWith("/")) caminho += "index.html";
-    try {
-      const corpo = await readFile(fileURLToPath(new URL(encodeURI(caminho), RAIZ)));
-      res.writeHead(200, { "content-type": TIPOS[caminho.split(".").pop()] ?? "text/plain" }).end(corpo);
-    } catch { res.writeHead(404).end(); }
-  });
-  await new Promise((ok) => servidor.listen(0, "127.0.0.1", ok));
-  base = `http://127.0.0.1:${servidor.address().port}/estoquematch/`;
-  navegador = await chromium.launch({ channel: "msedge" });
-});
-after(async () => { await navegador?.close(); servidor?.close(); });
-
-/** Abre um aparelho novo, sem dados. Falha se a página der erro no console. */
-async function aparelho(t, opcoes = {}) {
-  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: "pt-BR", ...opcoes });
-  const erros = [];
-  contexto.on("page", (p) => {
-    p.setDefaultTimeout(5000);
-    p.on("pageerror", (e) => erros.push(String(e)));
-    p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g/.test(m.location().url)) erros.push(m.text()); });
-  });
-  // Relógio parado em 29/12/2026, para os testes não dependerem do dia em que rodam.
-  await contexto.clock.setFixedTime(new Date(2026, 11, 29, 12));
-  await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-  t.after(async () => { await contexto.close(); assert.deepEqual(erros, []); });
-  return contexto;
-}
+import { fileURLToPath } from "node:url";
+import { aparelho, base, RAIZ } from "./navegador.mjs";
 
 const FLA = { camisa: "flamengo-26-27", tam: "G", manga: "curta", versao: "masculina" };
 const inicial = (qtd, combo = FLA, custoUnit = 7500) => ({ tipo: "inicial", data: "2026-12-01", itens: [{ combo, qtd, custoUnit }] });
@@ -333,10 +298,10 @@ test("camisa nova com foto aparece depois de recarregar; o preço pode mudar", a
   await campo(j, "Preço").fill("149,90");
   await j.getByRole("button", { name: "Adicionar camisa" }).click();
   await j.getByText("Escolha uma foto.").waitFor();
-  await campo(j, "Foto").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("isso não é foto") });
+  await campo(j, "Foto da frente").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("isso não é foto") });
   await j.getByRole("button", { name: "Adicionar camisa" }).click();
   await j.getByText("Não consegui abrir essa foto.").waitFor();
-  await campo(j, "Foto").setInputFiles(fileURLToPath(new URL("estoquematch/fotos/flamengo-26-27-1.jpg", RAIZ)));
+  await campo(j, "Foto da frente").setInputFiles(fileURLToPath(new URL("estoquematch/fotos/flamengo-26-27-1.jpg", RAIZ)));
   await j.getByRole("button", { name: "Adicionar camisa" }).click();
   await p.getByRole("status").filter({ hasText: "adicionada" }).waitFor();
   await p.reload();
@@ -345,11 +310,20 @@ test("camisa nova com foto aparece depois de recarregar; o preço pode mudar", a
   const tamanho = await nova.locator("img").evaluate(async (i) => { i.loading = "eager"; await i.decode(); return [i.naturalWidth, i.naturalHeight, i.src.slice(0, 22)]; });
   assert.ok(Math.max(tamanho[0], tamanho[1]) <= 800 && tamanho[2] === "data:image/jpeg;base64");
   await nova.getByRole("button", { name: /^Ver/ }).click();
-  await j.getByRole("button", { name: "Mudar preço" }).click();
+  assert.equal(await j.getByRole("button", { name: "Mudar preço" }).count(), 0);
+  await j.getByRole("button", { name: "Editar" }).click();
+  await campo(j, "Nome").fill("Ceará 2026");
   await campo(j, "Preço").fill("99");
+  await campo(j, "Categoria").selectOption("Brasileiros");
+  await j.getByRole("button", { name: "Guardar" }).click();
+  await p.getByRole("status").filter({ hasText: "guardada" }).waitFor();
+  assert.match(await cartaoDe(p, "CEARÁ 2026").innerText(), /R\$ 99,00/);
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: /^Ver/ }).click();
+  await j.getByRole("button", { name: "Mudar preço" }).click();
+  await campo(j, "Preço").fill("120");
   await j.getByRole("button", { name: "Guardar preço" }).click();
   await p.getByRole("status").filter({ hasText: "Preço" }).waitFor();
-  assert.match(await nova.innerText(), /R\$ 99,00/);
+  assert.match(await cartaoDe(p, "FLAMENGO 26/27").innerText(), /R\$ 120,00/);
 });
 
 const vendaDe = (data, mais = {}) => ({ tipo: "venda", data, combo: FLA, preco: 13900, embalagem: 300, entregaPaga: 0, entregaCobrada: 0, taxaCartao: 0, ...mais });
@@ -565,6 +539,190 @@ test("cópia: diz onde o arquivo ficou e deixa escolher qualquer arquivo ao rest
   assert.equal(await campo(j, "Restaurar cópia").getAttribute("accept"), null);
   await j.getByRole("button", { name: "Salvar cópia" }).click();
   await status(p, "Downloads");
+});
+
+const CHAVE = "github_pat_teste123";
+const FOTO = fileURLToPath(new URL("estoquematch/fotos/flamengo-26-27-1.jpg", RAIZ));
+
+/** GitHub de mentira: guarda os arquivos em memória e responde como a API de verdade. */
+async function githubFalso(p, { lista = "window.CAMISAS_NOVAS = [];\n" } = {}) {
+  const g = { arquivos: { "index.html": "x", "catalogo/novas.js": lista }, blobs: {}, arvores: {}, commits: 0, cabeca: "c0", pedidos: [], falhar: null, mudarAntesDeGravar: null };
+  const sha = (x) => createHash("sha1").update(x).digest("hex");
+  await p.route("https://api.github.com/**", async (rota) => {
+    const req = rota.request(), url = new URL(req.url()), metodo = req.method();
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    const responder = (status, corpo) => rota.fulfill({ status, headers: cors, contentType: "application/json", body: typeof corpo === "string" ? corpo : JSON.stringify(corpo) });
+    if (metodo === "OPTIONS") return responder(204, "");
+    const caminho = url.pathname.replace("/repos/maclararibeirodeoliveira-afk/matchhubthe/", "");
+    g.pedidos.push(`${metodo} ${caminho}`);
+    if (g.falhar === "rede") return rota.abort();
+    if (g.falhar) return responder(g.falhar, { message: "erro" });
+    if (req.headers().authorization !== `Bearer ${CHAVE}`) return responder(401, { message: "Bad credentials" });
+    const corpo = req.postDataJSON?.() ?? null;
+    if (metodo === "GET" && caminho === "git/ref/heads/main") return responder(200, { object: { sha: g.cabeca } });
+    if (metodo === "GET" && caminho.startsWith("git/commits/")) return responder(200, { tree: { sha: `t-${g.cabeca}` } });
+    if (metodo === "GET" && caminho.startsWith("git/trees/")) return responder(200, { truncated: false, tree: Object.keys(g.arquivos).map((path) => ({ path, type: "blob", sha: sha(g.arquivos[path]) })) });
+    if (metodo === "GET" && caminho.startsWith("git/blobs/")) return responder(200, { encoding: "base64", content: Buffer.from(Object.values(g.arquivos).find((a) => sha(a) === caminho.slice(10))).toString("base64") });
+    if (metodo === "POST" && caminho === "git/blobs") { const s = sha(corpo.content); g.blobs[s] = corpo.content; return responder(201, { sha: s }); }
+    if (metodo === "POST" && caminho === "git/trees") { g.arvores.nova = corpo; return responder(201, { sha: "nova" }); }
+    if (metodo === "POST" && caminho === "git/commits") { g.pai = corpo.parents[0]; return responder(201, { sha: `c${g.commits + 1}x` }); }
+    if (metodo === "PATCH" && caminho === "git/refs/heads/main") {
+      if (g.mudarAntesDeGravar) { g.mudarAntesDeGravar(g); g.mudarAntesDeGravar = null; }
+      if (g.pai !== g.cabeca || corpo.force) return responder(422, { message: "Update is not a fast forward" });
+      for (const a of g.arvores.nova.tree) {
+        if (a.sha === null) { if (!(a.path in g.arquivos)) return responder(422, {}); delete g.arquivos[a.path]; } else g.arquivos[a.path] = a.content ?? g.blobs[a.sha];
+      }
+      g.commits += 1; g.cabeca = corpo.sha;
+      return responder(200, {});
+    }
+    return responder(404, { message: "Not Found" });
+  });
+  g.lista = () => JSON.parse(g.arquivos["catalogo/novas.js"].replace("window.CAMISAS_NOVAS = ", "").replace(/;\s*$/, ""));
+  g.fotos = () => Object.keys(g.arquivos).filter((a) => a.startsWith("catalogo/novas/"));
+  return g;
+}
+
+async function conectar(p) {
+  await p.getByRole("button", { name: "Ajustes" }).click();
+  const j = p.getByRole("dialog");
+  await campo(j, "Chave do GitHub").fill(CHAVE);
+  await j.getByRole("button", { name: "Conectar site" }).click();
+  await status(p, "Site conectado");
+}
+
+async function preencherNova(p, nome, mostrar) {
+  await p.getByRole("button", { name: "+ Camisa nova" }).click();
+  const j = p.getByRole("dialog");
+  await campo(j, "Nome").fill(nome);
+  await campo(j, "Preço").fill("149,90");
+  await campo(j, "Categoria").selectOption("Brasileiros");
+  await campo(j, "Foto da frente").setInputFiles(FOTO);
+  if (mostrar) await j.getByRole("group", { name: "Mostrar no site?" }).getByRole("button", { name: mostrar }).click();
+  return j;
+}
+const adicionar = (j) => j.getByRole("button", { name: "Adicionar camisa" }).click();
+
+test("site: conectar confere a chave, não mostra nem copia, e desconectar apaga", async (t) => {
+  const p = await painel(t, { opcoes: { errosEsperados: /401/ } });
+  const g = await githubFalso(p);
+  await p.getByRole("button", { name: "Ajustes" }).click();
+  const j = p.getByRole("dialog"), chaveCampo = campo(j, "Chave do GitHub"), botaoConectar = j.getByRole("button", { name: "Conectar site" });
+  assert.equal(await chaveCampo.getAttribute("type"), "password");
+  await chaveCampo.fill("ghp_chaveampla");
+  await botaoConectar.click();
+  await j.getByText("precisa começar com github_pat_").waitFor();
+  assert.equal(g.pedidos.length, 0);
+  await chaveCampo.fill("github_pat_errada");
+  await botaoConectar.click();
+  await j.getByText("não aceitou essa chave").waitFor();
+  await chaveCampo.fill(CHAVE);
+  await botaoConectar.click();
+  await status(p, "Site conectado");
+  assert.equal(g.commits, 0);
+  assert.ok(!JSON.stringify(await guardado(p)).includes(CHAVE));
+  await p.reload();
+  await p.getByRole("button", { name: "Ajustes" }).click();
+  assert.ok(!(await p.content()).includes(CHAVE));
+  await j.getByRole("button", { name: "Desconectar" }).click();
+  await status(p, "Site desconectado");
+  assert.equal(await p.evaluate(async () => (await import("/estoquematch/js/guardar.js")).lerChaveDoSite()), undefined);
+});
+
+test("site: sem conexão, a camisa fica só no painel e nada é enviado", async (t) => {
+  const p = await painel(t);
+  const g = await githubFalso(p);
+  const j = await preencherNova(p, "Ceará", "Sim");
+  await adicionar(j);
+  await j.getByText("Primeiro conecte o site em Ajustes.").waitFor();
+  await j.getByRole("button", { name: "Não", exact: true }).click();
+  await adicionar(j);
+  await status(p, "adicionada");
+  assert.equal(g.pedidos.length, 0);
+});
+
+test("site: adicionar envia só o necessário; editar troca; tirar remove do site e mantém no painel", async (t) => {
+  const p = await painel(t);
+  const antiga = { id: "nova-antiga", nome: "ANTIGA", preco: 100, categoria: "Outros", fotos: [{ rotulo: "Frente", src: "novas/nova-antiga-1.jpg" }] };
+  const g = await githubFalso(p, { lista: `window.CAMISAS_NOVAS = ${JSON.stringify([antiga])};\n` });
+  g.arquivos["catalogo/novas/nova-antiga-1.jpg"] = "foto";
+  await conectar(p);
+  let j = await preencherNova(p, "Ceará <b>");
+  await adicionar(j);
+  await j.getByText("Escolha se ela aparece no site.").waitFor();
+  await campo(j, "Foto das costas").setInputFiles(fileURLToPath(new URL("estoquematch/fotos/flamengo-26-27-2.jpg", RAIZ)));
+  await j.getByRole("button", { name: "Sim", exact: true }).click();
+  await adicionar(j);
+  await status(p, "aparece no site");
+  assert.equal(g.commits, 1);
+  const [nova, segunda] = g.lista();
+  assert.deepEqual(segunda, antiga);
+  assert.deepEqual(Object.keys(nova).sort(), ["categoria", "fotos", "id", "nome", "preco"]);
+  assert.deepEqual([nova.nome, nova.preco, nova.categoria, nova.fotos.map((f) => f.rotulo)], ["CEARÁ <B>", 14990, "Brasileiros", ["Frente", "Costas"]]);
+  assert.ok(nova.fotos.every((f) => `catalogo/${f.src}` in g.arquivos));
+  assert.equal(g.fotos().length, 3);
+  assert.equal((await guardado(p)).camisasExtras[0].noSite, true);
+
+  const ver = (nome) => p.getByRole("button", { name: `Ver ${nome}`, exact: true }).click();
+  j = p.getByRole("dialog");
+  await ver("CEARÁ <B>");
+  await j.getByText("Aparece no site").waitFor();
+  await j.getByRole("button", { name: "Editar" }).click();
+  await campo(j, "Nome").fill("Ceará");
+  await campo(j, "Foto da frente").setInputFiles(fileURLToPath(new URL("estoquematch/fotos/barcelona-roxo-1.jpg", RAIZ)));
+  await j.getByRole("button", { name: "Guardar" }).click();
+  await status(p, "guardada");
+  assert.equal(g.lista()[0].nome, "CEARÁ");
+  assert.equal(g.lista().length, 2);
+  assert.equal(g.fotos().length, 3);
+  assert.ok(g.lista()[0].fotos.every((f) => `catalogo/${f.src}` in g.arquivos));
+
+  await ver("CEARÁ");
+  await j.getByRole("button", { name: "Tirar do site" }).click();
+  await j.getByRole("button", { name: "Tirar do site" }).click();
+  await status(p, "saiu do site");
+  assert.deepEqual(g.lista(), [antiga]);
+  assert.deepEqual(g.fotos(), ["catalogo/novas/nova-antiga-1.jpg"]);
+  assert.equal(await p.getByRole("button", { name: "Ver CEARÁ", exact: true }).count(), 1);
+});
+
+test("site: se o envio falhar, guarda no painel, explica e deixa tentar de novo", async (t) => {
+  const p = await painel(t, { opcoes: { errosEsperados: /api\.github\.com|Failed to load resource/ } });
+  const g = await githubFalso(p);
+  await conectar(p);
+  g.falhar = "rede";
+  await adicionar(await preencherNova(p, "Ceará", "Sim"));
+  await p.getByRole("alert").filter({ hasText: "ficou só no painel" }).waitFor();
+  assert.match(await p.getByRole("alert").innerText(), /internet/);
+  assert.equal((await guardado(p)).camisasExtras.length, 1);
+  assert.equal((await guardado(p)).camisasExtras[0].noSite, false);
+  g.falhar = null;
+  const j = p.getByRole("dialog");
+  await p.getByRole("button", { name: "Ver CEARÁ", exact: true }).click();
+  await j.getByRole("button", { name: "Mostrar no site" }).click();
+  await j.getByRole("button", { name: "Mostrar no site" }).click();
+  await status(p, "aparece no site");
+  assert.equal(g.lista().length, 1);
+});
+
+test("site: se o site mudou no meio, refaz sem perder a mudança; lista ilegível não é tocada", async (t) => {
+  const p = await painel(t, { opcoes: { errosEsperados: /Failed to load resource/ } });
+  const g = await githubFalso(p);
+  await conectar(p);
+  const outra = { id: "nova-x", nome: "X", preco: 100, categoria: "Outros", fotos: [] };
+  g.mudarAntesDeGravar = () => { g.cabeca = "c-outra"; g.arquivos["catalogo/novas.js"] = `window.CAMISAS_NOVAS = ${JSON.stringify([outra])};\n`; };
+  await adicionar(await preencherNova(p, "Ceará", "Sim"));
+  await status(p, "aparece no site");
+  assert.deepEqual(g.lista().map((c) => c.nome), ["CEARÁ", "X"]);
+  g.arquivos["catalogo/novas.js"] = "estragado";
+  await adicionar(await preencherNova(p, "Fortaleza", "Sim"));
+  await p.getByRole("alert").filter({ hasText: "ficou só no painel" }).waitFor();
+  assert.equal(g.arquivos["catalogo/novas.js"], "estragado");
+});
+
+test("segurança: a página só pode falar com o próprio site e o GitHub", async (t) => {
+  const p = await painel(t, { opcoes: { errosEsperados: /Content Security Policy|violates/ } });
+  await p.route("https://exemplo.com/**", (r) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "vazou" }));
+  assert.equal(await p.evaluate(() => fetch("https://exemplo.com/").then(() => "saiu", () => "bloqueado")), "bloqueado");
 });
 
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });

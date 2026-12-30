@@ -2,7 +2,11 @@
 import { emEstoque, lerChave, lucroDe, MANGAS, registrar, TAMANHOS, VERSOES } from "../contas.js";
 import { nomeCombo, reais } from "../formato.js";
 import { campoData, campoFoto, campoLista, campoQuantidade, campoReais, campoTexto, erroSolto, formulario } from "../formulario.js";
+import { lerChaveDoSite } from "../guardar.js";
+import { ErroSite, publicar, retirar } from "../site.js";
 import { aviso, botao, el, escolha, janela } from "../ui.js";
+
+export const CATEGORIAS = ["Brasileiros", "Europeus", "Seleções", "NBA", "NFL", "F1", "Outros"];
 
 const maiuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const camisas = (n) => (n === 1 ? "1 camisa" : `${n} camisas`);
@@ -216,21 +220,82 @@ async function reduzir(arquivo) {
   return tela.toDataURL("image/jpeg", 0.82);
 }
 
-export function abrirNovaCamisa(app) {
-  const nome = campoTexto("Nome", { mensagem: "Escreva o nome da camisa." });
-  const preco = campoReais("Preço");
-  const foto = campoFoto("Foto");
-  const erro = erroSolto();
-  const fechar = janela("Camisa nova", formulario("Adicionar camisa", [nome.no, preco.no, foto.no, erro.no], async () => {
+/** Grava no site e só depois marca no painel. Lança ErroSite se não der. */
+async function mudarNoSite(app, id, mostrar) {
+  const chave = await lerChaveDoSite();
+  if (!chave) throw new ErroSite("Primeiro conecte o site em Ajustes.");
+  await (mostrar ? publicar : retirar)(chave, app.estado.camisasExtras.find((c) => c.id === id));
+  await app.aplicar((e) => ({ ...e, camisasExtras: e.camisasExtras.map((c) => (c.id === id ? { ...c, noSite: mostrar } : c)) }));
+}
+
+/** Camisa nova, ou edição de uma que foi adicionada pelo painel. */
+export function abrirNovaCamisa(app, camisa) {
+  const antes = camisa && app.estado.camisasExtras.find((c) => c.id === camisa.id);
+  const manter = antes ? "Deixe em branco para manter a foto atual." : null;
+  const nome = campoTexto("Nome", { inicial: camisa?.nome, mensagem: "Escreva o nome da camisa." });
+  const preco = campoReais("Preço", { inicial: camisa?.preco ?? null });
+  const categoria = campoLista("Categoria", CATEGORIAS.map((c) => [c, c]), camisa?.categoria ?? "Outros");
+  const frente = campoFoto("Foto da frente", { opcional: Boolean(antes), dica: manter });
+  const costas = campoFoto("Foto das costas", { opcional: true, dica: antes?.costas ? manter : "Se não tiver, deixe em branco." });
+  const erro = erroSolto(), erroMostrar = erroSolto();
+  const andamento = el("p", { class: "nota", role: "status" });
+  let mostrar = antes ? antes.noSite === true : app.conectado ? null : false;
+  const fechar = janela(antes ? `Editar: ${camisa.nome}` : "Camisa nova", formulario(antes ? "Guardar" : "Adicionar camisa", [
+    nome.no, preco.no, categoria.no, frente.no, costas.no, erro.no,
+    escolha("Mostrar no site?", [[true, "Sim"], [false, "Não"]], mostrar, (v) => { mostrar = v; erroMostrar.limpar(); }), erroMostrar.no,
+    el("p", { class: "nota" }, "Se escolher Sim, os clientes veem o nome e as fotos no catálogo. O estoque e os custos nunca vão para o site."), andamento,
+  ], async () => {
     erro.limpar();
-    const camisa = { nome: nome.ler().toUpperCase(), preco: preco.ler() };
-    const arquivo = foto.ler();
-    try { camisa.foto = await reduzir(arquivo); } catch { erro.mostrar("Não consegui abrir essa foto. Tente uma foto em JPG ou PNG."); }
-    const numero = (e) => Math.max(0, ...e.camisasExtras.map((c) => Number(c.id.split("-")[1]))) + 1;
-    if (!(await app.aplicar((e) => ({ ...e, camisasExtras: [...e.camisasExtras, { id: `nova-${numero(e)}`, ...camisa }] })))) return;
+    const dados = { nome: nome.ler().toUpperCase(), preco: preco.ler(), categoria: categoria.ler() };
+    const arquivos = { foto: frente.ler(), costas: costas.ler() };
+    if (mostrar === null) erroMostrar.mostrar("Escolha se ela aparece no site.");
+    if (mostrar && !app.conectado) erroMostrar.mostrar("Primeiro conecte o site em Ajustes.");
+    for (const [campo, arquivo] of Object.entries(arquivos)) {
+      if (!arquivo) continue;
+      try { dados[campo] = await reduzir(arquivo); } catch { erro.mostrar("Não consegui abrir essa foto. Tente uma foto em JPG ou PNG."); }
+    }
+    // Código sorteado: um painel começado do zero não troca no site a camisa de um painel antigo.
+    const id = antes?.id ?? `nova-${crypto.randomUUID().slice(0, 8)}`;
+    const guardou = await app.aplicar((e) => {
+      const { [id]: _, ...precos } = e.precos;
+      const camisasExtras = antes ? e.camisasExtras.map((c) => (c.id === id ? { ...c, ...dados } : c)) : [...e.camisasExtras, { id, ...dados, noSite: false }];
+      return { ...e, precos, camisasExtras };
+    });
+    if (!guardou) return;
+    const estava = antes?.noSite === true;
+    try {
+      if (mostrar || estava) {
+        andamento.textContent = "Enviando para o site...";
+        await mudarNoSite(app, id, mostrar);
+      }
+    } catch (e) {
+      if (!(e instanceof ErroSite)) throw e;
+      fechar();
+      aviso(estava ? `A mudança de ${dados.nome} ficou só no painel. ${e.message} Para tentar de novo, abra Editar e toque em Guardar.`
+        : `${dados.nome} ficou só no painel. ${e.message} Para tentar de novo, abra a camisa e toque em Mostrar no site.`, { erro: true });
+      return;
+    }
     fechar();
-    aviso(`${camisa.nome} adicionada. Ela aparece em "Todas".`);
+    const depois = mostrar ? " Em alguns minutos ela aparece no site." : estava ? " Em alguns minutos ela sai do site." : antes ? "" : ' Ela aparece em "Todas".';
+    aviso(`${dados.nome} ${antes ? "guardada" : "adicionada"}.${depois}`);
   }));
+}
+
+/** Põe ou tira do site sem mudar mais nada. */
+export function abrirMostrarNoSite(app, camisa) {
+  const mostrar = !camisa.noSite, acao = mostrar ? "Mostrar no site" : "Tirar do site";
+  const fechar = janela(acao, el("p", {}, mostrar ? `${camisa.nome} vai aparecer no catálogo para os clientes.` : `${camisa.nome} vai sair do catálogo. No painel, ela e o estoque continuam.`),
+    formulario(acao, [], async () => {
+      try {
+        await mudarNoSite(app, camisa.id, mostrar);
+      } catch (e) {
+        if (!(e instanceof ErroSite)) throw e;
+        aviso(e.message, { erro: true });
+        return;
+      }
+      fechar();
+      aviso(mostrar ? `Pronto. Em alguns minutos ${camisa.nome} aparece no site.` : `Pronto. ${camisa.nome} saiu do site. Pode levar alguns minutos para sumir.`);
+    }));
 }
 
 export function abrirPreco(app, camisa) {

@@ -1841,6 +1841,40 @@ body {
   });
 })();
 </script>
+<script src="novas.js"></script>
+<script>
+/* Camisas enviadas pelo painel EstoqueMatch (lista em novas.js). A mais nova fica no topo. */
+(function () {
+  var novas = window.CAMISAS_NOVAS;
+  var base = document.querySelector('.product[data-nome="ARSENAL 26/27"] .info');
+  var main = document.querySelector("main");
+  if (!Array.isArray(novas) || !base) return;
+  function no(tag, classe, texto) { var e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; }
+  function img(src, alt, classe) { var i = no("img", classe); i.src = src; i.alt = alt; return i; }
+  novas.slice().reverse().forEach(function (n) {
+    if (!n || !n.nome || !n.preco || !Array.isArray(n.fotos) || !n.fotos.length) return;
+    var c = no("article", "product"), g = no("div", "gallery"), s = no("div", "stage"), f = n.fotos;
+    c.setAttribute("data-nome", n.nome); c.setAttribute("data-nova", "1"); c.setAttribute("data-categoria", n.categoria || "Outros");
+    function alt(x) { return "Camisa " + n.nome + ", " + x.rotulo.toLowerCase(); }
+    s.appendChild(img(f[0].src, alt(f[0]), "foto")); s.appendChild(no("span", "tag", f[0].rotulo)); g.appendChild(s);
+    if (f.length > 1) {
+      var t = no("div", "thumbs"); t.style.setProperty("--n", f.length);
+      f.forEach(function (x, i) {
+        var b = no("button", "thumb"); b.type = "button";
+        b.setAttribute("aria-pressed", i ? "false" : "true"); b.setAttribute("aria-label", "Ver " + x.rotulo.toLowerCase()); b.setAttribute("data-alt", alt(x));
+        b.appendChild(img(x.src, "")); b.appendChild(no("span", "", x.rotulo)); t.appendChild(b);
+      });
+      g.appendChild(t);
+    }
+    var ad = no("p", "ad"); ad.setAttribute("data-ad", ""); g.appendChild(ad);
+    var info = base.cloneNode(true), reais = Math.floor(n.preco / 100), cent = ("0" + (n.preco % 100)).slice(-2);
+    info.querySelector("h3").textContent = n.nome;
+    info.querySelector(".price strong").textContent = reais + "," + cent;
+    info.querySelector(".price").setAttribute("aria-label", "Preço: " + reais + " reais e " + cent + " centavos");
+    c.appendChild(g); c.appendChild(info); main.insertBefore(c, main.firstElementChild);
+  });
+})();
+</script>
 <style>
 /* Preços escondidos no catálogo. Para mostrar de novo, apague este bloco. */
 .product .price { display: none !important; }
@@ -2215,7 +2249,8 @@ body.so-fav .empty { display: none !important; }
     var rot = Array.prototype.map.call(c.querySelectorAll(".thumb span"), function (s) { return s.textContent; }).join(" ");
     var p = c.querySelector(".price strong");
     var preco = p ? parseFloat(p.textContent.replace(".", "").replace(",", ".")) : NaN;
-    return { el: c, cat: categoria(nome), time: (categoria(nome) === "Europeus" || categoria(nome) === "Brasileiros" || categoria(nome) === "Seleções") ? timeDe(nome) : "", preco: preco, texto: norm(nome + " " + rot + " " + categoria(nome)) };
+    var cat = c.getAttribute("data-categoria") || categoria(nome);
+    return { el: c, cat: cat, time: (cat === "Europeus" || cat === "Brasileiros" || cat === "Seleções") && cat === categoria(nome) ? timeDe(nome) : "", preco: preco, texto: norm(nome + " " + rot + " " + cat) };
   });
   var estado = { q: "", cat: "Todas", sub: "Todos", preco: "Todos" };
   var ordemCat = ["Todas", "Brasileiros", "Europeus", "Seleções", "NBA", "NFL", "F1", "Outros"];

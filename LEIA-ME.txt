@@ -24,5 +24,10 @@ os números da loja ficam só no navegador do aparelho em que você registra.
 - Limpar os dados do navegador apaga o estoque. Para recuperar, use
   Ajustes > Restaurar cópia.
 - O painel usa fotos da pasta catalogo/. Não apague nem mude o nome delas.
-- Camisa nova: adicione pelo painel (+ Camisa nova). Quem mexe no código também
-  pode refazer a lista com estoquematch/ferramentas/gerar_camisas.py.
+- Camisa nova: adicione pelo painel (+ Camisa nova). Para ela aparecer também no
+  catálogo, conecte o site em Ajustes > Site dos clientes e escolha "Sim" em
+  "Mostrar no site?". A chave do GitHub fica só no aparelho: não mande para ninguém.
+- catalogo/novas.js e catalogo/novas/ são escritos pelo painel. Não edite à mão.
+- Quem mexe no código: o painel grava direto no GitHub, então baixe a versão mais
+  nova (git pull) antes de mudar algo. A lista das camisas do catálogo é refeita
+  com estoquematch/ferramentas/gerar_camisas.py.

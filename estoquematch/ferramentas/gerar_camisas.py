@@ -55,7 +55,8 @@ class Catalogo(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         classes = (a.get("class") or "").split()
-        if tag == "article" and "product" in classes:
+        # data-nova: camisa enviada pelo painel, que já está na lista dele.
+        if tag == "article" and "product" in classes and "data-nova" not in a:
             self.atual = {"nome": a["data-nome"], "variantes": a.get("data-variantes") == "1",
                           "manga": a.get("data-manga"), "fem": a.get("data-fem"),
                           "foto": None, "preco": "", "tag": "", "miniaturas": []}

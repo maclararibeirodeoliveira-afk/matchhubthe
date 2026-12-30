@@ -4,6 +4,7 @@ import { hoje } from "./formato.js";
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000;
 const ehObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const ehFoto = (f) => typeof f === "string" && f.startsWith("data:image/jpeg;base64,");
 const ehInteiro = (v) => Number.isSafeInteger(v) && v >= 0;
 
 export const gerarCopia = (estado, agora = new Date()) => JSON.stringify({ app: "estoquematch", data: hoje(agora), estado });
@@ -14,8 +15,9 @@ function conferirResto(e) {
   return ehInteiro(e.revisao) && ehObjeto(a) && (a.embalagem === null || ehInteiro(a.embalagem)) && ehInteiro(a.limiteAcabando)
     && (u === null || (ehObjeto(u) && ehInteiro(u.revisao) && !Number.isNaN(Date.parse(u.quando))))
     && ehObjeto(e.precos) && Object.values(e.precos).every(ehInteiro)
-    && Array.isArray(e.camisasExtras) && e.camisasExtras.every((c) => ehObjeto(c) && typeof c.id === "string" && c.id
-      && typeof c.nome === "string" && c.nome.trim() && ehInteiro(c.preco) && typeof c.foto === "string" && c.foto.startsWith("data:image/jpeg;base64,"));
+    && Array.isArray(e.camisasExtras) && e.camisasExtras.every((c) => ehObjeto(c) && /^[\w-]+$/.test(c.id)
+      && typeof c.nome === "string" && c.nome.trim() && ehInteiro(c.preco) && ehFoto(c.foto) && (c.costas === undefined || ehFoto(c.costas))
+      && ["string", "undefined"].includes(typeof c.categoria) && ["boolean", "undefined"].includes(typeof c.noSite));
 }
 
 export function lerCopia(texto) {

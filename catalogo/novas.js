@@ -1,0 +1,1 @@
+window.CAMISAS_NOVAS = [];

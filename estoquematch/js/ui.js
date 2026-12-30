@@ -23,7 +23,7 @@ export function janela(titulo, ...conteudo) {
   const fechar = () => dialogo.close();
   const dialogo = el("dialog", { "aria-label": titulo },
     el("div", { class: "janela-topo" }, el("h2", {}, titulo), el("button", { type: "button", class: "icone", "aria-label": "Fechar", onClick: fechar }, "×")),
-    el("div", { class: "janela-corpo" }, conteudo));
+    el("div", { class: "janela-corpo" }, conteudo.filter(Boolean)));
   dialogo.addEventListener("close", () => dialogo.remove());
   document.body.append(dialogo);
   dialogo.showModal();

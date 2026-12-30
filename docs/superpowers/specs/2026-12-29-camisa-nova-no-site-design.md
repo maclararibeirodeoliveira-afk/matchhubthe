@@ -13,7 +13,7 @@ Aprovado pela dona em 29/12/2026. **(proposta)** marca o que foi decidido por qu
 ## O que faz
 
 - **Camisa nova** pede nome, preço, categoria, foto da frente, foto das costas (opcional) e "Mostrar no site?". Com o site conectado, a resposta é obrigatória; sem conexão, vale "Não" **(proposta)**.
-- Com "Sim", ela entra no painel e no topo do catálogo **(proposta)**, com preço, tamanhos e botão do WhatsApp.
+- Com "Sim", ela entra no painel e no topo do catálogo **(proposta)**, com foto, tamanhos e botão do WhatsApp. O preço vai junto, mas fica escondido, porque o catálogo hoje esconde o preço de todas.
 - **Editar** muda os dados e as fotos, e põe ou tira do site. **Tirar do site** mantém a camisa e o estoque no painel.
 - Se o envio falhar, a camisa fica no painel, com aviso, e dá para tentar de novo.
 - Só vão para o site nome, preço, categoria e fotos. As 131 camisas atuais não mudam.

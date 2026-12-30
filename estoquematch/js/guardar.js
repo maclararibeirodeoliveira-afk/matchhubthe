@@ -53,5 +53,15 @@ export async function salvar(estado) {
   return novo;
 }
 
+// A chave do GitHub fica fora do estado: assim nunca entra na cópia de segurança.
+export const lerChaveDoSite = async () => pedido((await abrir()).transaction("dados").objectStore("dados").get("chave-site"));
+
+export async function guardarChaveDoSite(chave) {
+  const tx = (await abrir()).transaction("dados", "readwrite", { durability: "strict" });
+  if (chave) tx.objectStore("dados").put(chave, "chave-site");
+  else tx.objectStore("dados").delete("chave-site");
+  await new Promise((ok, erro) => { tx.oncomplete = ok; tx.onabort = () => erro(tx.error); });
+}
+
 /** Pede ao navegador para não apagar os dados quando faltar espaço. */
 export const pedirPermanencia = async () => { try { await navigator.storage?.persist?.(); } catch { /* o navegador decide */ } };

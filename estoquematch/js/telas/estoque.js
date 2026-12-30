@@ -3,9 +3,8 @@ import { dataCurta, nomeCombo, reais, semAcento } from "../formato.js";
 import { botao, el, escolha, foto, janela } from "../ui.js";
 import { confirmarDesfazer } from "./comum.js";
 import { descrever, envolve } from "./descrever.js";
-import { abrirChegou, abrirCorrigir, abrirEncomenda, abrirInicial, abrirNovaCamisa, abrirPreco, abrirVendi } from "./registrar.js";
+import { abrirChegou, abrirCorrigir, abrirEncomenda, abrirInicial, abrirMostrarNoSite, abrirNovaCamisa, abrirPreco, abrirVendi, CATEGORIAS } from "./registrar.js";
 
-const CATEGORIAS = ["Todas", "Brasileiros", "Europeus", "Seleções", "NBA", "NFL", "F1", "Outros"];
 // O que está escolhido continua ao trocar de aba ou registrar algo. O filtro começa conforme haja estoque.
 const vista = { filtro: null, categoria: "Todas", busca: "" };
 
@@ -46,7 +45,7 @@ export function montar(app) {
       el("div", {}, el("dt", {}, "A pagar"), el("dd", {}, reais(divida)))),
     el("input", { type: "search", class: "busca", placeholder: "Buscar time...", "aria-label": "Buscar camisa", autocomplete: "off", value: vista.busca, onInput: (e) => filtrar("busca")(e.target.value) }),
     escolha("Mostrar", ["Tenho", "Acabando", "Todas"].map((f) => [f, f]), vista.filtro, filtrar("filtro")),
-    escolha("Categoria", CATEGORIAS.map((c) => [c, c]), vista.categoria, filtrar("categoria")),
+    escolha("Categoria", ["Todas", ...CATEGORIAS].map((c) => [c, c]), vista.categoria, filtrar("categoria")),
     el("div", { class: "contagem" }, quantas, botao("+ Camisa nova", () => abrirNovaCamisa(app), "menor")),
     lista);
 }
@@ -75,7 +74,8 @@ function detalhe(app, camisa) {
   const depois = (abrir, alvo = camisa) => () => { fechar(); abrir(app, alvo); };
   const fechar = janela(camisa.nome,
     el("div", { class: "fotos" }, camisa.fotos.map((f, i) => el("figure", {}, foto(camisa, i), el("figcaption", {}, f.rotulo)))),
-    el("p", { class: "contagem" }, el("span", { class: "preco" }, reais(camisa.preco)), botao("Mudar preço", depois(abrirPreco), "menor")),
+    el("p", { class: "contagem" }, el("span", { class: "preco" }, reais(camisa.preco)), camisa.doPainel ? botao("Editar", depois(abrirNovaCamisa), "menor") : botao("Mudar preço", depois(abrirPreco), "menor")),
+    camisa.doPainel && el("p", { class: "contagem" }, el("span", { class: "nota" }, camisa.noSite ? "Aparece no site" : "Só no painel"), botao(camisa.noSite ? "Tirar do site" : "Mostrar no site", depois(abrirMostrarNoSite), "menor")),
     el("div", { class: "botoes" }, botao("Vendi", depois(abrirVendi), "cheio"), botao("Chegou", depois(abrirChegou)), botao("Encomenda", depois(abrirEncomenda)), botao("Já tenho no estoque", depois(abrirInicial))),
     el("h3", {}, "No estoque"),
     combos.length

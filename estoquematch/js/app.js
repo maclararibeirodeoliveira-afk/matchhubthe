@@ -2,7 +2,7 @@
 import { CAMISAS } from "./camisas.js";
 import { ErroConta, estoque, lerChave } from "./contas.js";
 import { hoje } from "./formato.js";
-import { ErroConflito, carregar, pedirPermanencia, salvar } from "./guardar.js";
+import { ErroConflito, carregar, lerChaveDoSite, pedirPermanencia, salvar } from "./guardar.js";
 import { aviso, el } from "./ui.js";
 import { abrirAjustes, lembrete } from "./telas/ajustes.js";
 import * as telaEstoque from "./telas/estoque.js";
@@ -19,6 +19,8 @@ export const app = {
   estado: null,
   estoque: new Map(),
   camisas: [],
+  /** Há uma chave do GitHub guardada neste aparelho. */
+  conectado: false,
 
   /** Camisa pelo id. Se ela saiu do catálogo, ainda aparece com o nome tirado do id. */
   camisa: (id) => porId.get(id) ?? { id, nome: id.replaceAll("-", " ").toUpperCase(), categoria: "Outros", preco: 0, fotos: [] },
@@ -58,7 +60,10 @@ export const app = {
 function usar(estado) {
   app.estado = estado;
   app.estoque = estoque(estado);
-  const extras = estado.camisasExtras.map((c) => ({ id: c.id, nome: c.nome, categoria: "Outros", preco: c.preco, fotos: [{ rotulo: "Frente", src: c.foto }] }));
+  const extras = estado.camisasExtras.map((c) => ({
+    id: c.id, nome: c.nome, categoria: c.categoria ?? "Outros", preco: c.preco, doPainel: true, noSite: c.noSite === true,
+    fotos: [{ rotulo: "Frente", src: c.foto }, ...(c.costas ? [{ rotulo: "Costas", src: c.costas }] : [])],
+  }));
   const conhecidas = [...extras, ...CAMISAS].map((c) => ({ ...c, preco: estado.precos[c.id] ?? c.preco }));
   porId = new Map(conhecidas.map((c) => [c.id, c]));
   const antigas = new Set([...app.estoque.keys()].map((k) => lerChave(k).camisa).filter((id) => !porId.has(id)));
@@ -87,6 +92,7 @@ async function aoVoltar() {
 }
 
 try {
+  app.conectado = Boolean(await lerChaveDoSite());
   usar(await carregar());
   document.addEventListener("visibilitychange", () => aoVoltar().catch(console.warn));
   document.querySelector("#abrir-ajustes").addEventListener("click", () => abrirAjustes(app));

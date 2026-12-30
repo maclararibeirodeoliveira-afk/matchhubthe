@@ -52,8 +52,8 @@ export function campoData(rotulo = "Data") {
   });
 }
 
-export function campoTexto(rotulo, { dica, mensagem = "Preencha este campo.", limite = 80 } = {}) {
-  return campo(rotulo, el("input", { type: "text", maxlength: limite, autocomplete: "off" }), { dica, mensagem, avaliar: (e) => e.value.trim() || null });
+export function campoTexto(rotulo, { inicial = "", tipo = "text", dica, mensagem = "Preencha este campo.", limite = 80 } = {}) {
+  return campo(rotulo, el("input", { type: tipo, value: inicial, maxlength: limite, autocomplete: "off" }), { dica, mensagem, avaliar: (e) => e.value.trim() || null });
 }
 
 export function campoLista(rotulo, opcoes, inicial) {
@@ -61,8 +61,9 @@ export function campoLista(rotulo, opcoes, inicial) {
   return campo(rotulo, entrada, { mensagem: "Escolha uma opção.", avaliar: (e) => e.value || null });
 }
 
-export function campoFoto(rotulo) {
-  return campo(rotulo, el("input", { type: "file", accept: "image/*" }), { mensagem: "Escolha uma foto.", avaliar: (e) => e.files[0] ?? null });
+/** Sem foto escolhida: erro, ou undefined se for opcional. */
+export function campoFoto(rotulo, { opcional = false, dica } = {}) {
+  return campo(rotulo, el("input", { type: "file", accept: "image/*" }), { dica, mensagem: "Escolha uma foto.", avaliar: (e) => e.files[0] ?? (opcional ? undefined : null) });
 }
 
 /** Mensagem de erro para algo que não é um campo, como um grupo de botões. */
