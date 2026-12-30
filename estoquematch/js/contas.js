@@ -236,6 +236,26 @@ export function resumoMes(estado, mes) {
   return m;
 }
 
+/** Lucro de cada camisa no mês, do maior para o menor. Outros gastos e perdas de estoque não são de uma venda, então ficam fora. */
+export function lucroPorCamisa(estado, mes) {
+  const linhas = new Map();
+  for (const r of estado.registros) {
+    if (!r.data.startsWith(mes) || !(ehVenda(r) || r.tipo === "devolucao")) continue;
+    const { camisa } = r.combo;
+    const linha = linhas.get(camisa) ?? { camisa, vendidas: 0, devolvidas: 0, lucro: 0 };
+    if (ehVenda(r)) {
+      linha.vendidas += 1;
+      linha.lucro += lucroDe(r);
+    } else {
+      linha.devolvidas += 1;
+      // Sai o que o cliente recebeu de volta; o custo só é recuperado se a camisa voltou.
+      linha.lucro += (r.voltou ? r.custo : 0) - r.preco - (r.devolveuEntrega ? r.entregaCobrada : 0);
+    }
+    linhas.set(camisa, linha);
+  }
+  return [...linhas.values()].sort((a, b) => b.lucro - a.lucro || a.camisa.localeCompare(b.camisa));
+}
+
 /** Confere uma lista de registros vinda de fora (cópia de segurança). Lança ErroConta se algo não fechar. */
 export function conferir(registros) {
   exigir(Array.isArray(registros), "Registros inválidos.");

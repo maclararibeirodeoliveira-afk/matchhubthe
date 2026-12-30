@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { desfazer, ErroConta, estadoVazio, registrar, resumoMes } from "../js/contas.js";
+import { desfazer, ErroConta, estadoVazio, lucroPorCamisa, registrar, resumoMes } from "../js/contas.js";
 import { FLA_G, comEstoque, compra, devolucao, encomenda, venda } from "./ajuda.js";
 
 const com = (estado, ...registros) => registros.reduce(registrar, estado);
@@ -56,4 +56,23 @@ test("gasto pede descrição e valor, e pode ser desfeito", () => {
   assert.throws(() => com(estadoVazio(), { ...gasto(100), descricao: "  " }), ErroConta);
   assert.throws(() => com(estadoVazio(), gasto(0)), ErroConta);
   assert.deepEqual(desfazer(com(estadoVazio(), gasto(100)), "r1"), estadoVazio());
+});
+
+test("lucro por camisa: soma vendas e encomendas, da que mais deu lucro para a que menos deu", () => {
+  const LYON = { ...FLA_G, camisa: "lyon" };
+  const e = com(comEstoque(5), venda(), venda({ combo: { ...FLA_G }, preco: 12900 }), encomenda({ combo: LYON }), venda({ data: "2026-11-30" }), gasto(2000),
+    { tipo: "correcao", data: "2026-12-11", combo: FLA_G, delta: -1 });
+  assert.deepEqual(lucroPorCamisa(e, "2026-12"), [
+    { camisa: "flamengo-26-27", vendidas: 2, devolvidas: 0, lucro: 11200 },
+    { camisa: "lyon", vendidas: 1, devolvidas: 0, lucro: 6100 },
+  ]);
+  assert.deepEqual(lucroPorCamisa(e, "2026-10"), []);
+});
+
+test("lucro por camisa: desconta a devolução no mês dela", () => {
+  const base = com(comEstoque(1), venda({ entregaPaga: 1000, entregaCobrada: 1000 }));
+  const linha = (mais) => lucroPorCamisa(com(base, devolucao("r2", mais)), "2027-01")[0];
+  assert.deepEqual(linha({}), { camisa: "flamengo-26-27", vendidas: 0, devolvidas: 1, lucro: -7400 });
+  assert.equal(linha({ devolveuEntrega: false }).lucro, -6400);
+  assert.equal(linha({ voltou: false }).lucro, -14900);
 });

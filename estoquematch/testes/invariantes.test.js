@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { desfazer, ErroConta, estadoVazio, estoque, registrar } from "../js/contas.js";
+import { desfazer, ErroConta, estadoVazio, estoque, lucroPorCamisa, registrar, resumoMes } from "../js/contas.js";
 import { gerarCopia, lerCopia } from "../js/copia.js";
 import { FLA_G, FLA_M, compra, encomenda, venda } from "./ajuda.js";
 
@@ -41,5 +41,9 @@ test("qualquer sequência de registros mantém estoque válido e cópia que volt
       }
     }
     assert.deepEqual(lerCopia(gerarCopia(e)).estado, e, `semente ${semente}`);
+    // O lucro do mês é a soma por camisa, menos o que não é de uma venda: perdas de estoque (aqui não há outros gastos).
+    const perdasDeEstoque = e.registros.reduce((s, r) => s + (r.tipo === "correcao" && r.delta < 0 ? r.valor : 0), 0);
+    const porCamisa = lucroPorCamisa(e, "2026-12").reduce((s, l) => s + l.lucro, 0);
+    assert.equal(porCamisa - perdasDeEstoque, resumoMes(e, "2026-12").lucro, `semente ${semente}`);
   }
 });

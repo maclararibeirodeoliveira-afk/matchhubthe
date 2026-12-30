@@ -149,3 +149,9 @@ a { color: var(--neon); }
   .resumo.quatro { grid-template-columns: repeat(4, 1fr); }
   .resumo.quatro div:nth-child(n + 3) { border-top: 0; border-left: 1px solid var(--line); }
 }
+.por-camisa { display: grid; gap: 12px; }
+.por-camisa li > span { flex: 1; }
+.por-camisa b { color: var(--neon); }
+.por-camisa .negativo { color: var(--erro); }
+.mini { flex: none; width: 52px; height: 52px; border-radius: 4px; overflow: hidden; background: #f4f5f2; }
+.mini img { display: block; width: 100%; height: 100%; object-fit: contain; }

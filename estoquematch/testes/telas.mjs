@@ -740,4 +740,19 @@ test("custo por camisa: sem estoque, não há o que abrir", async (t) => {
   assert.equal(await p.getByRole("button", { name: "Ver o custo de cada camisa" }).count(), 0);
 });
 
+test("lucro por camisa: lista do mês com vendidas, devolvidas e lucro", async (t) => {
+  const lyon = { ...encomenda, combo: { ...FLA, camisa: "lyon" } };
+  const p = await painel(t, { registros: [inicial(5), vendaDe("2026-12-20"), vendaDe("2026-12-21"), lyon, vendaDe("2026-11-20"),
+    { tipo: "devolucao", data: "2026-12-28", vendaId: "r3", voltou: true, devolveuEntrega: true }, { ...lyon, preco: 20000 }] });
+  await aba(p, "Lucro");
+  const linhas = async () => (await p.locator(".por-camisa li").allInnerTexts()).map((x) => x.replace(/\s+/g, " "));
+  assert.deepEqual(await linhas(), ["LYON 2 vendidas R$ 183,00", "FLAMENGO 26/27 2 vendidas · 1 devolvida R$ 58,00"]);
+  assert.equal(await p.locator(".por-camisa img").count(), 2);
+  await semRolagemLateral(p);
+  await p.getByRole("button", { name: "Mês anterior" }).click();
+  assert.deepEqual(await linhas(), ["FLAMENGO 26/27 1 vendida R$ 61,00"]);
+  await p.getByRole("button", { name: "Mês anterior" }).click();
+  await p.getByText("Nenhuma venda neste mês.").waitFor();
+});
+
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });
