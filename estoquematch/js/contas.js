@@ -92,7 +92,7 @@ const PREPARAR = {
       exigir(-r.delta <= atual.qtd, "Não há tantas camisas assim no estoque.");
       return { ...r, valor: custoDaSaida(atual, -r.delta) };
     }
-    if (atual.qtd > 0) return { ...r, valor: Math.round((atual.valor * r.delta) / atual.qtd) };
+    if (atual.qtd > 0) return { ...r, custoUnit: Math.round(atual.valor / atual.qtd), valor: Math.round((atual.valor * r.delta) / atual.qtd) };
     exigir(ehDinheiro(r.custoUnit), "Informe quanto custou cada camisa.");
     return { ...r, valor: r.custoUnit * r.delta };
   },
@@ -226,4 +226,22 @@ export function resumoMes(estado, mes) {
   m.lucro = m.vendas - m.custo - m.embalagem - m.entregas - m.taxas - m.outros - m.perdas;
   m.saiu += m.entregas + m.taxas + m.outros;
   return m;
+}
+
+/** Confere uma lista de registros vinda de fora (cópia de segurança). Lança ErroConta se algo não fechar. */
+export function conferir(registros) {
+  exigir(Array.isArray(registros), "Registros inválidos.");
+  const ids = new Set();
+  let parcial = estadoVazio();
+  for (const r of registros) {
+    exigir(r && /^r\d+$/.test(r.id) && !ids.has(r.id), "Registro sem identificação.");
+    ids.add(r.id);
+    registrar(parcial, r);
+    if (r.tipo === "devolucao" || ehVenda(r)) exigir(ehDinheiro(r.custo) && ehDinheiro(r.preco) && ehDinheiro(r.entregaCobrada), "Registro incompleto.");
+    if (r.tipo === "devolucao") exigirCombo(r.combo);
+    if (r.tipo === "correcao") exigir(ehDinheiro(r.valor), "Registro incompleto.");
+    exigir((r.itens ?? []).every((i) => ehDinheiro(i.valor)), "Registro incompleto.");
+    parcial = { ...parcial, registros: [...parcial.registros, r] };
+  }
+  exigir([...estoque(parcial).values()].every((e) => e.qtd >= 0 && e.valor >= 0), "O estoque não fecha.");
 }
