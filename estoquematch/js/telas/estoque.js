@@ -1,7 +1,8 @@
 import { acabando, aPagar, chave, lerChave, TAMANHOS } from "../contas.js";
 import { dataCurta, nomeCombo, reais, semAcento } from "../formato.js";
-import { el, escolha, foto, janela } from "../ui.js";
+import { botao, el, escolha, foto, janela } from "../ui.js";
 import { descrever, envolve } from "./descrever.js";
+import { abrirChegou, abrirCorrigir, abrirEncomenda, abrirInicial, abrirNovaCamisa, abrirPreco, abrirVendi } from "./registrar.js";
 
 const CATEGORIAS = ["Todas", "Brasileiros", "Europeus", "Seleções", "NBA", "NFL", "F1", "Outros"];
 // O que está escolhido continua ao trocar de aba ou registrar algo. O filtro começa conforme haja estoque.
@@ -42,7 +43,7 @@ export function montar(app) {
     el("input", { type: "search", class: "busca", placeholder: "Buscar time...", "aria-label": "Buscar camisa", autocomplete: "off", value: vista.busca, onInput: (e) => filtrar("busca")(e.target.value) }),
     escolha("Mostrar", ["Tenho", "Acabando", "Todas"].map((f) => [f, f]), vista.filtro, filtrar("filtro")),
     escolha("Categoria", CATEGORIAS.map((c) => [c, c]), vista.categoria, filtrar("categoria")),
-    quantas,
+    el("div", { class: "contagem" }, quantas, botao("+ Camisa nova", () => abrirNovaCamisa(app), "menor")),
     lista);
 }
 
@@ -60,19 +61,24 @@ function cartao(app, camisa) {
     el("div", { class: "dados" },
       el("h2", {}, camisa.nome),
       el("p", { class: "preco" }, reais(camisa.preco)),
-      el("ul", { class: "tamanhos", "aria-label": "Quantidade por tamanho" }, TAMANHOS.map((t) => el("li", { class: doTamanho(t) ? "" : "zero" }, el("span", {}, t), " ", el("b", {}, String(doTamanho(t))))))));
+      el("ul", { class: "tamanhos", "aria-label": "Quantidade por tamanho" }, TAMANHOS.map((t) => el("li", { class: doTamanho(t) ? "" : "zero" }, el("span", {}, t), " ", el("b", {}, String(doTamanho(t)))))),
+      el("div", { class: "botoes" }, botao("Vendi", () => abrirVendi(app, camisa), "cheio menor"), botao("Chegou", () => abrirChegou(app, camisa), "menor"))));
 }
 
 function detalhe(app, camisa) {
   const combos = combosDe(app, camisa).sort((a, b) => TAMANHOS.indexOf(a.tam) - TAMANHOS.indexOf(b.tam) || chave(a).localeCompare(chave(b)));
   const historico = app.estado.registros.filter((r) => envolve(r, camisa.id)).reverse();
-  janela(camisa.nome,
+  const depois = (abrir, alvo = camisa) => () => { fechar(); abrir(app, alvo); };
+  const fechar = janela(camisa.nome,
     el("div", { class: "fotos" }, camisa.fotos.map((f, i) => el("figure", {}, foto(camisa, i), el("figcaption", {}, f.rotulo)))),
+    el("p", { class: "contagem" }, el("span", { class: "preco" }, reais(camisa.preco)), botao("Mudar preço", depois(abrirPreco), "menor")),
+    el("div", { class: "botoes" }, botao("Vendi", depois(abrirVendi), "cheio"), botao("Chegou", depois(abrirChegou)), botao("Encomenda", depois(abrirEncomenda)), botao("Já tenho no estoque", depois(abrirInicial))),
     el("h3", {}, "No estoque"),
     combos.length
       ? el("ul", { class: "linhas" }, combos.map((c) => el("li", {},
         el("span", {}, nomeCombo(c), c.qtd > 0 && el("small", {}, `custo médio ${reais(Math.round(c.valor / c.qtd))}`)),
-        el("b", {}, String(c.qtd)))))
+        el("b", {}, String(c.qtd)),
+        botao("Corrigir", depois(abrirCorrigir, { camisa: c.camisa, tam: c.tam, manga: c.manga, versao: c.versao }), "menor"))))
       : el("p", { class: "nota" }, "Você ainda não registrou essa camisa."),
     historico.length > 0 && [el("h3", {}, "Histórico"), el("ul", { class: "linhas" }, historico.map((r) =>
       el("li", {}, el("span", {}, descrever(app, r, camisa.id), el("small", {}, dataCurta(r.data))))))]);

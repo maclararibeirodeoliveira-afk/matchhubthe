@@ -98,3 +98,19 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); }
   .tela > .escolha .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--lado)); padding: 2px var(--lado); scrollbar-width: none; }
   .tela > .escolha .chip { flex: none; }
 }
+
+.contagem { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.formulario, .blocos { display: grid; gap: 16px; }
+.formulario > *, .bloco > * { min-width: 0; }
+.campo { display: grid; gap: 6px; align-content: start; }
+.campo [aria-invalid] { border-color: var(--erro); }
+.erro-campo { color: var(--erro); font-size: 15px; }
+.erro-campo:empty { display: none; }
+.lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.lado-a-lado .campo { align-self: start; }
+.bloco { display: grid; gap: 14px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.bloco input, .bloco select { background: var(--ink); }
+.quantidades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quantidades input { text-align: center; padding-inline: 4px; }
+.quantidades label { text-align: center; }
+.conta { font: 800 24px/1.1 var(--display); color: var(--neon); font-variant-numeric: tabular-nums; }

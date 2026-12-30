@@ -35,6 +35,8 @@ async function aparelho(t, opcoes = {}) {
     p.on("pageerror", (e) => erros.push(String(e)));
     p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g/.test(m.location().url)) erros.push(m.text()); });
   });
+  // Relógio parado em 29/12/2026, para os testes não dependerem do dia em que rodam.
+  await contexto.clock.setFixedTime(new Date(2026, 11, 29, 12));
   await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   t.after(async () => { await contexto.close(); assert.deepEqual(erros, []); });
   return contexto;
@@ -181,6 +183,173 @@ test("no iPhone, orienta a criar o ícone antes do primeiro registro", async (t)
   await p.getByText("Adicionar à Tela de Início").waitFor();
   const comum = await painel(t);
   assert.equal(await comum.getByText("Adicionar à Tela de Início").count(), 0);
+});
+
+const cartaoDe = (p, nome) => p.locator(".camisa").filter({ has: p.getByRole("button", { name: `Ver ${nome}`, exact: true }) });
+const ajustes = { embalagem: 300, limiteAcabando: 1, ultimaCopia: null };
+const campo = (onde, nome) => onde.getByLabel(nome, { exact: true });
+const registros = async (p) => (await guardado(p)).registros;
+
+test("chegou: duas camisas, frete e pagamento parcial", async (t) => {
+  const p = await painel(t);
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Chegou" }).click();
+  const j = p.getByRole("dialog");
+  const primeira = j.getByRole("group", { name: "Camisa 1" });
+  await campo(primeira, "G").fill("6");
+  await campo(primeira, "GG").fill("2");
+  await campo(primeira, "Custo de cada camisa").fill("70");
+  await j.getByRole("button", { name: "+ Outra camisa" }).click();
+  const segunda = j.getByRole("group", { name: "Camisa 2" });
+  assert.equal(await campo(segunda, "Qual camisa").inputValue(), "");
+  await campo(segunda, "Qual camisa").selectOption({ label: "BARCELONA ROXO" });
+  await segunda.getByRole("button", { name: "Longa" }).click();
+  await campo(segunda, "M").fill("2");
+  assert.equal(await campo(segunda, "Custo de cada camisa").inputValue(), "70,00");
+  await campo(j, "Frete do fornecedor").fill("50");
+  assert.match(await j.innerText(), /R\$ 750,00/);
+  await j.getByRole("button", { name: "Falta pagar" }).click();
+  await campo(j, "Quanto já paguei").fill("400");
+  await j.getByRole("button", { name: "Registrar chegada" }).click();
+  await p.getByRole("status").filter({ hasText: "10 camisas" }).waitFor();
+  assert.match(await topo(p), /Em estoque 10.*A pagar R\$ 350,00/i);
+  const [r] = await registros(p);
+  assert.deepEqual(r.itens.map((i) => [i.combo.camisa, i.combo.tam, i.combo.manga, i.qtd, i.valor]), [["flamengo-26-27", "G", "curta", 6, 45000], ["flamengo-26-27", "GG", "curta", 2, 15000], ["barcelona-roxo", "M", "longa", 2, 15000]]);
+});
+
+test("chegou: valor inválido mostra o erro no campo e não registra", async (t) => {
+  const p = await painel(t);
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Chegou" }).click();
+  const j = p.getByRole("dialog"), enviar = j.getByRole("button", { name: "Registrar chegada" });
+  await enviar.click();
+  await j.getByText("Coloque a quantidade de pelo menos um tamanho.").waitFor();
+  await campo(j, "G").fill("2");
+  await campo(j, "Custo de cada camisa").fill("setenta");
+  await enviar.click();
+  await j.getByText("Digite um valor, como 139,90.").waitFor();
+  await campo(j, "Custo de cada camisa").fill("70");
+  await campo(j, "G").fill("1,5");
+  await enviar.click();
+  await j.getByText("Use só números inteiros.").waitFor();
+  assert.equal((await registros(p)).length, 0);
+});
+
+test("vendi: traz preço e embalagem, mostra o lucro antes e baixa 1", async (t) => {
+  const p = await painel(t, { registros: [inicial(3)], mais: { ajustes } });
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  const j = p.getByRole("dialog");
+  assert.equal(await campo(j, "Preço").inputValue(), "139,00");
+  assert.equal(await campo(j, "Embalagem").inputValue(), "3,00");
+  await j.getByText("Lucro: R$ 61,00").waitFor();
+  await campo(j, "Preço").fill("129,9");
+  await campo(j, "Paguei de entrega").fill("10");
+  await campo(j, "Cobrei de entrega").fill("8");
+  await j.getByText("Lucro: R$ 49,90").waitFor();
+  await j.getByRole("button", { name: "Confirmar venda" }).click();
+  await p.getByRole("status").filter({ hasText: "Lucro de R$ 49,90" }).waitFor();
+  assert.match(await topo(p), /Em estoque 2/i);
+  const r = (await registros(p))[1];
+  assert.deepEqual([r.preco, r.custo, r.embalagem, r.entregaPaga, r.entregaCobrada, r.taxaCartao], [12990, 7500, 300, 1000, 800, 0]);
+});
+
+test("vendi: dois toques seguidos registram uma venda só", async (t) => {
+  const p = await painel(t, { registros: [inicial(3)], mais: { ajustes } });
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  await p.getByRole("button", { name: "Confirmar venda" }).evaluate((b) => { b.click(); b.click(); setTimeout(() => b.click(), 0); });
+  await p.getByRole("status").filter({ hasText: "Lucro de" }).waitFor();
+  await p.waitForTimeout(300);
+  assert.equal((await registros(p)).length, 2);
+});
+
+test("vendi: com mais de uma combinação, exige escolher", async (t) => {
+  const p = await painel(t, { registros: [inicial(1), inicial(2, { ...FLA, versao: "feminina" }, 8000)], mais: { ajustes } });
+  await cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" }).click();
+  const j = p.getByRole("dialog");
+  await j.getByRole("button", { name: "Confirmar venda" }).click();
+  await j.getByText("Escolha qual camisa você vendeu.").waitFor();
+  await j.getByRole("button", { name: /feminina/ }).click();
+  await j.getByText("Lucro: R$ 56,00").waitFor();
+  await j.getByRole("button", { name: "Confirmar venda" }).click();
+  await p.getByRole("status").filter({ hasText: "Lucro de" }).waitFor();
+  assert.equal((await registros(p))[2].combo.versao, "feminina");
+});
+
+test("vendi: pede a embalagem na primeira venda e lembra dela", async (t) => {
+  const p = await painel(t, { registros: [inicial(3)] });
+  const vendi = cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: "Vendi" });
+  await vendi.click();
+  const j = p.getByRole("dialog");
+  await j.getByRole("button", { name: "Confirmar venda" }).click();
+  await j.getByText("Digite um valor, como 139,90.").waitFor();
+  await campo(j, "Embalagem").fill("2,5");
+  await j.getByRole("button", { name: "Confirmar venda" }).click();
+  await p.getByRole("status").filter({ hasText: "Lucro de" }).waitFor();
+  await vendi.click();
+  assert.equal(await campo(j, "Embalagem").inputValue(), "2,50");
+});
+
+test("sem estoque, oferece a encomenda com o que paguei e o que falta", async (t) => {
+  const p = await painel(t, { mais: { ajustes } });
+  await cartaoDe(p, "BARCELONA ROXO").getByRole("button", { name: "Vendi" }).click();
+  const j = p.getByRole("dialog");
+  await j.getByText("não está no estoque").waitFor();
+  await j.getByRole("button", { name: "Registrar encomenda" }).click();
+  await j.getByRole("button", { name: "Confirmar encomenda" }).click();
+  await j.getByText("Escolha o tamanho.").waitFor();
+  await j.getByRole("button", { name: "M", exact: true }).click();
+  await campo(j, "Já paguei ao fornecedor").fill("40");
+  await campo(j, "Falta pagar ao fornecedor").fill("35");
+  await j.getByText("Custo total: R$ 75,00").waitFor();
+  await j.getByText("Lucro: R$ 61,00").waitFor();
+  await j.getByRole("button", { name: "Confirmar encomenda" }).click();
+  await p.getByRole("status").filter({ hasText: "Lucro de R$ 61,00" }).waitFor();
+  assert.match(await topo(p), /Em estoque 0.*A pagar R\$ 35,00/i);
+});
+
+test("estoque inicial e correção pela tela da camisa", async (t) => {
+  const p = await painel(t);
+  const ver = () => cartaoDe(p, "FLAMENGO 26/27").getByRole("button", { name: /^Ver/ }).click();
+  const j = p.getByRole("dialog");
+  await ver();
+  await j.getByRole("button", { name: "Já tenho no estoque" }).click();
+  await campo(j, "G").fill("3");
+  await campo(j, "Custo de cada camisa").fill("75");
+  await j.getByRole("button", { name: "Guardar estoque" }).click();
+  await p.getByRole("status").filter({ hasText: "3 camisas" }).waitFor();
+  assert.match(await topo(p), /Em estoque 3.*A pagar R\$ 0,00/i);
+  await ver();
+  await j.getByRole("button", { name: "Corrigir" }).click();
+  await campo(j, "Quantas você tem de verdade").fill("2");
+  await j.getByText("1 a menos, no valor de R$ 75,00, vai contar como perda.").waitFor();
+  await j.getByRole("button", { name: "Corrigir quantidade" }).click();
+  await p.getByRole("status").filter({ hasText: "corrigida" }).waitFor();
+  assert.match(await topo(p), /Em estoque 2/i);
+});
+
+test("camisa nova com foto aparece depois de recarregar; o preço pode mudar", async (t) => {
+  const p = await painel(t);
+  await p.getByRole("button", { name: "+ Camisa nova" }).click();
+  const j = p.getByRole("dialog");
+  await campo(j, "Nome").fill("  Ceará retrô ");
+  await campo(j, "Preço").fill("149,90");
+  await j.getByRole("button", { name: "Adicionar camisa" }).click();
+  await j.getByText("Escolha uma foto.").waitFor();
+  await campo(j, "Foto").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("isso não é foto") });
+  await j.getByRole("button", { name: "Adicionar camisa" }).click();
+  await j.getByText("Não consegui abrir essa foto.").waitFor();
+  await campo(j, "Foto").setInputFiles(fileURLToPath(new URL("estoquematch/fotos/flamengo-26-27-1.jpg", RAIZ)));
+  await j.getByRole("button", { name: "Adicionar camisa" }).click();
+  await p.getByRole("status").filter({ hasText: "adicionada" }).waitFor();
+  await p.reload();
+  const nova = cartaoDe(p, "CEARÁ RETRÔ");
+  assert.match(await nova.innerText(), /R\$ 149,90/);
+  const tamanho = await nova.locator("img").evaluate(async (i) => { i.loading = "eager"; await i.decode(); return [i.naturalWidth, i.naturalHeight, i.src.slice(0, 22)]; });
+  assert.ok(Math.max(tamanho[0], tamanho[1]) <= 800 && tamanho[2] === "data:image/jpeg;base64");
+  await nova.getByRole("button", { name: /^Ver/ }).click();
+  await j.getByRole("button", { name: "Mudar preço" }).click();
+  await campo(j, "Preço").fill("99");
+  await j.getByRole("button", { name: "Guardar preço" }).click();
+  await p.getByRole("status").filter({ hasText: "Preço" }).waitFor();
+  assert.match(await nova.innerText(), /R\$ 99,00/);
 });
 
 describe("telas", { concurrency: 4 }, () => { for (const [nome, fn] of fila) umTeste(nome, fn); });
